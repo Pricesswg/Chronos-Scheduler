@@ -2,7 +2,7 @@ import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { chronosStyles, chronosTokens } from "./styles";
 import { icon } from "./icons";
-import { t, setLang, actionDefLabel } from "./i18n";
+import { t, tOr, setLang, actionDefLabel } from "./i18n";
 import { actionLabel, setColorSettings, setActionsMap } from "./actions";
 import { resolveBlockTime, fmtHour, computeRepeat, setHassRef, pausedUntil, fmtWhen, serverHour, scheduleLiveNow, onceWindow, fmtOnce } from "./utils";
 import {
@@ -405,7 +405,7 @@ export class ChronosScheduleCard extends LitElement {
     const d = new Date(e.ts);
     const time = isNaN(d.getTime()) ? "" : d.toLocaleTimeString(this._lang, { hour: "2-digit", minute: "2-digit" });
     const lbl = e.kind === "system"
-      ? (t("history.system." + e.action_id) || e.action_id)
+      ? tOr("history.system." + e.action_id, e.action_id)
       : e.kind === "rule"
         ? `${t("history.kind.rule")}: ${actionDefLabel(e.device_type, e.action_id, e.action_id)}`
         : actionDefLabel(e.device_type, e.action_id, e.action_id);

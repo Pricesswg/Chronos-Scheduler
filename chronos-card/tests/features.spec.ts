@@ -576,3 +576,10 @@ test("an unrelated Home Assistant state change does not re-render the card", asy
   });
   expect(renders).toEqual({ unrelated: 0, device: 1 });
 });
+
+test("History names a finished single-date schedule in words", async ({ page }) => {
+  await mount(page, "history");
+  const screen = page.locator("chronos-history-screen");
+  await expect(screen).toContainText("Programmazione a data singola conclusa");
+  await expect(screen).not.toContainText("history.system.once_finished");
+});

@@ -98,6 +98,7 @@ export const PL_STRINGS: Record<string, string> = {
   "history.kind.system": "System",
   "history.system.restart": "Integracja uruchomiona ponownie",
   "history.system.restart_abort": "Nawadnianie sekwencyjne przerwane przez restart, zawory zamknięte ze względów bezpieczeństwa",
+  "history.system.once_finished": "Harmonogram jednodniowy zakończony: wyłączony",
   "history.system.restart_off": "Odliczanie wyłączenia przerwane przez restart, urządzenia wyłączone ze względów bezpieczeństwa",
   "editor.block.delete": "Usuń blok",
   "editor.block.no_selection": "Nie wybrano bloku. Kliknij istniejący blok, aby go edytować, albo pusty obszar, aby dodać nowy.",

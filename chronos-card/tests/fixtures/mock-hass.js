@@ -47,6 +47,7 @@ export async function makeHass({ settings: settingsOverride = {}, timeZone = "Eu
       scale_var: "temperature", scale_var_min: 25, scale_var_max: 35, scale_out_min: 30, scale_out_max: 120, targets: [{ schedule_id: "s1", block_index: 0 }] },
   ];
   const history = [
+    { ts: iso(9), schedule_id: "s3", schedule_name: "Riscaldamento soggiorno inverno", device_type: "thermostat", kind: "system", action_id: "once_finished", entity_id: null, value: "single-date schedule finished: disabled", outcome: "ok", error: null, rule_idx: null },
     { ts: iso(6), schedule_id: "s1", schedule_name: "Irrigazione mattina zona 1", device_type: "plug", kind: "block", action_id: "turn_on", entity_id: "switch.valvola_giardino_1", value: null, outcome: "ok", error: null, rule_idx: null },
     { ts: iso(6), schedule_id: "s1", schedule_name: "Irrigazione mattina zona 1", device_type: "plug", kind: "rule", action_id: "skip", entity_id: null, value: null, outcome: "ok", error: null, rule_idx: 0 },
     { ts: iso(7), schedule_id: "s1", schedule_name: "Irrigazione mattina zona 1", device_type: "plug", kind: "block", action_id: "turn_off", entity_id: "switch.valvola_giardino_1", value: null, outcome: "warning", error: "switch.valvola_giardino_1 offline; off-recall armed", rule_idx: null },

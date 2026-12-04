@@ -33,6 +33,13 @@ export function getLang(): Lang {
   return _lang;
 }
 
+/** t(key), or `fallback` when no language knows the key (t returns the key
+ * itself then, which is never empty, so `t(k) || x` cannot fall back). */
+export function tOr(key: string, fallback: string): string {
+  const val = t(key);
+  return val === key ? fallback : val;
+}
+
 export function t(key: string, vars?: Record<string, string | number>): string {
   const dict = STRINGS[key];
   let val =
@@ -160,6 +167,7 @@ const STRINGS: Record<string, Record<BaseLang, string>> = {
   "history.kind.system": { it: "Sistema", en: "System", fr: "Système", de: "System" },
   "history.system.restart": { it: "Integrazione riavviata", en: "Integration restarted", fr: "Intégration redémarrée", de: "Integration neu gestartet" },
   "history.system.restart_abort": { it: "Irrigazione sequenziale interrotta dal riavvio, valvole chiuse per sicurezza", en: "Sequential irrigation interrupted by restart, valves closed for safety", fr: "Irrigation séquentielle interrompue par le redémarrage, vannes fermées par sécurité", de: "Sequentielle Bewässerung durch Neustart unterbrochen, Ventile sicherheitshalber geschlossen" },
+  "history.system.once_finished": { it: "Programmazione a data singola conclusa: disattivata", en: "Single-date schedule finished: switched off", fr: "Programmation à date unique terminée : désactivée", de: "Zeitplan mit Einzeldatum beendet: deaktiviert" },
   "history.system.restart_off": { it: "Timer di spegnimento interrotto dal riavvio, dispositivi spenti per sicurezza", en: "Auto-off timer interrupted by restart, devices switched off for safety", fr: "Minuterie d'arrêt interrompue par le redémarrage, appareils éteints par sécurité", de: "Auto-Abschalt-Timer durch Neustart unterbrochen, Geräte sicherheitshalber ausgeschaltet" },
   "editor.block.delete": { it: "Elimina fascia", en: "Delete block", fr: "Supprimer le créneau", de: "Block löschen" },
   "editor.block.no_selection": { it: "Nessuna fascia selezionata. Clicca su una fascia esistente per modificarla, oppure su una zona libera per aggiungerne una nuova.", en: "No block selected. Click an existing block to edit it, or an empty area to add a new one.", fr: "Aucun créneau sélectionné. Clique sur un créneau existant pour le modifier, ou sur une zone libre pour en ajouter un.", de: "Kein Block ausgewählt. Klicke auf einen vorhandenen Block, um ihn zu bearbeiten, oder in einen freien Bereich, um einen neuen hinzuzufügen." },

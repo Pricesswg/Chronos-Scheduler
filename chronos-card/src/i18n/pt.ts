@@ -98,6 +98,7 @@ export const PT_STRINGS: Record<string, string> = {
   "history.kind.system": "Sistema",
   "history.system.restart": "Integração reiniciada",
   "history.system.restart_abort": "Rega sequencial interrompida pelo reinício, válvulas fechadas por segurança",
+  "history.system.once_finished": "Programação de data única concluída: desativada",
   "history.system.restart_off": "Temporizador de desligar interrompido pelo reinício, dispositivos desligados por segurança",
   "editor.block.delete": "Eliminar bloco",
   "editor.block.no_selection": "Nenhum bloco selecionado. Clique num bloco existente para o editar, ou numa zona vazia para adicionar um novo.",

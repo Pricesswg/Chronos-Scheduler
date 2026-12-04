@@ -2,7 +2,7 @@ import { LitElement, html, nothing, svg } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { chronosStyles } from "../styles";
 import { icon } from "../icons";
-import { t, actionDefLabel } from "../i18n";
+import { t, tOr, actionDefLabel } from "../i18n";
 import { fetchHistory, clearHistory, type HistoryEntry } from "../ws";
 import type { ChronosCard } from "../chronos-card";
 
@@ -252,7 +252,7 @@ export class ChronosHistoryScreen extends LitElement {
           <span class="text-sm fw-600" style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${e.schedule_name}">${e.schedule_name || e.schedule_id}</span>
           <span class="text-xs text-mute mono" style="min-width:0;flex:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${e.entity_id || ""}">
             ${e.kind === "system"
-              ? t("history.system." + e.action_id) || e.action_id
+              ? tOr("history.system." + e.action_id, e.action_id)
               : html`${actionLbl}${valStr ? ` · ${valStr}` : ""}${e.entity_id ? ` → ${e.entity_id}` : ""}`}
           </span>
           <span class="chip" style="flex-shrink:0;background:${isErr ? "var(--danger)" : isWarn ? "var(--warn)" : "var(--ok)"};color:white;border-color:transparent">

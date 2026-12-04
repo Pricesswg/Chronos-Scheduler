@@ -98,6 +98,7 @@ export const NL_STRINGS: Record<string, string> = {
   "history.kind.system": "Systeem",
   "history.system.restart": "Integratie herstart",
   "history.system.restart_abort": "Sequentiële irrigatie onderbroken door herstart, kleppen veiligheidshalve gesloten",
+  "history.system.once_finished": "Schema met één datum afgelopen: uitgeschakeld",
   "history.system.restart_off": "Uitschakeltimer onderbroken door herstart, apparaten veiligheidshalve uitgeschakeld",
   "editor.block.delete": "Blok verwijderen",
   "editor.block.no_selection": "Geen blok geselecteerd. Klik op een bestaand blok om het te bewerken, of op een leeg deel om een nieuw blok toe te voegen.",
