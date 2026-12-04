@@ -117,8 +117,10 @@ class RulesMixin:
     def _apply_duration_change(self, blocks: list, idx: int, delta_h: float, direction: str) -> None:
         """Add delta_h to block[idx] duration, adjusting the adjacent block.
 
-        direction = "forward": end moves later, next block's start moves forward.
-        direction = "backward": start moves earlier, previous block's end moves back.
+        direction = "forward": the end moves; the next block's start follows
+        when the two touched or would overlap.
+        direction = "backward": the start moves; the previous block's end
+        follows under the same condition.
         """
         block = blocks[idx]
         cur_start = self._resolve_block_time(block, "start")
@@ -128,10 +130,14 @@ class RulesMixin:
             if idx > 0:
                 prev = blocks[idx - 1]
                 prev_start = self._resolve_block_time(prev, "start")
+                prev_end = self._resolve_block_time(prev, "end")
                 new_start = max(prev_start + 1/60, new_start)
-                prev["end"] = new_start
-                for k in ("end_anchor", "end_offset"):
-                    prev.pop(k, None)
+                # The neighbour follows only if it touched this block or would
+                # now overlap it; across a gap it stays where it is.
+                if abs(prev_end - cur_start) < 1e-6 or prev_end > new_start:
+                    prev["end"] = new_start
+                    for k in ("end_anchor", "end_offset"):
+                        prev.pop(k, None)
             else:
                 new_start = max(0.0, new_start)
             block["start"] = min(cur_end - 1/60, new_start)
@@ -142,11 +148,13 @@ class RulesMixin:
             new_end = min(24.0, cur_end + delta_h)
             if idx + 1 < len(blocks):
                 nxt = blocks[idx + 1]
+                nxt_start = self._resolve_block_time(nxt, "start")
                 nxt_end = self._resolve_block_time(nxt, "end")
                 new_end = min(nxt_end - 1/60, new_end)
-                nxt["start"] = new_end
-                for k in ("start_anchor", "start_offset"):
-                    nxt.pop(k, None)
+                if abs(nxt_start - cur_end) < 1e-6 or nxt_start < new_end:
+                    nxt["start"] = new_end
+                    for k in ("start_anchor", "start_offset"):
+                        nxt.pop(k, None)
             block["end"] = max(cur_start + 1/60, new_end)
             for k in ("end_anchor", "end_offset"):
                 block.pop(k, None)
