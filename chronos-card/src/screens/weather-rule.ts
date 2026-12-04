@@ -1015,7 +1015,9 @@ export class ChronosWeatherRule extends LitElement {
     for (const raw of parts) {
       const m = raw.trim().match(/^([\w.]+)\s*(>=|<=|!=|==|>|<)\s*(.*?)$/);
       if (!m) continue;
-      const value = m[3].replace(/[^0-9.\-+a-zA-Z_]/g, "");
+      // A number keeps only its digits (the unit is re-added on save, from
+      // the variable); a word value such as an enum state is kept whole.
+      const value = m[3].trim().match(/^[-+]?\d+(\.\d+)?/)?.[0] ?? m[3].trim();
       out.push({ variable: m[1], op: m[2], value });
     }
     return out;

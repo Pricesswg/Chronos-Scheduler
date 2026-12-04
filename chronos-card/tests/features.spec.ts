@@ -498,3 +498,13 @@ test.describe("history range", () => {
     await expect(inputs.nth(0)).toHaveValue("2026-10-13T11:00");
   });
 });
+
+test("a rule's threshold loses its unit but keeps its value when edited", async ({ page }) => {
+  await mount(page, "weatherRule");
+  const parsed = await page.evaluate(() => {
+    const el = document.querySelector("chronos-card")!.shadowRoot!.querySelector("chronos-weather-rule") as any;
+    return el._parseIfExpression("temperature > 22°C AND wind_speed >= 50km/h AND condition == rainy AND temperature < -3.5°C")
+      .map((c) => c.value);
+  });
+  expect(parsed).toEqual(["22", "50", "rainy", "-3.5"]);
+});
