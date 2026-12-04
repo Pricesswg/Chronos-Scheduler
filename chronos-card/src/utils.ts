@@ -26,7 +26,7 @@ export function snapToGrid(h: number, snapMinutes?: number): number {
 }
 
 import { t } from "./i18n";
-import type { Block, TimeAnchor } from "./types";
+import type { Block, Schedule, TimeAnchor } from "./types";
 
 let _hassRef: any = null;
 export function setHassRef(h: any) { _hassRef = h; }
@@ -241,4 +241,34 @@ export function fmtOnce(s: { once?: { from: string; to: string } | null }): stri
     return Number(y) === year ? `${d}/${m}` : `${d}/${m}/${y}`;
   };
   return w.from === w.to ? day(w.from) : `${day(w.from)} → ${day(w.to)}`;
+}
+
+type CalendarFields = Pick<Schedule, "days" | "date_range"> & { once?: { from: string; to: string } | null };
+
+/** Mirror of gate.runs_on_day: does the schedule's calendar include the
+ * date `iso` (yyyy-mm-dd, server-local)? A single-date schedule's dates,
+ * otherwise the weekday mask and the yearly range. */
+export function runsOnDate(s: CalendarFields, iso: string): boolean {
+  const once = onceCovers(s, iso);
+  if (once !== null) return once;
+  const [y, m, d] = iso.split("-").map(Number);
+  const weekday = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // Monday = 0, as Python
+  const days = s.days ?? [0, 0, 0, 0, 0, 0, 0];
+  if (weekday < days.length && !days[weekday]) return false;
+  const dr = s.date_range;
+  if (!dr || !(dr.start_month && dr.start_day && dr.end_month && dr.end_day)) return true;
+  const cur = m * 100 + d, start = dr.start_month * 100 + dr.start_day, end = dr.end_month * 100 + dr.end_day;
+  return start <= end ? start <= cur && cur <= end : cur >= start || cur <= end;
+}
+
+/** Mirror of gate.schedule_is_live: may the schedule act now, in `mode`?
+ * Enabled, not paused, in the mode (no list = every mode), on today's date. */
+export function scheduleLiveNow(
+  s: CalendarFields & Pick<Schedule, "enabled" | "modes"> & { paused_until?: string | null },
+  mode: string | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!s.enabled || pausedUntil(s, now)) return false;
+  if (mode && s.modes?.length && !s.modes.includes(mode)) return false;
+  return runsOnDate(s, serverTodayIso(now));
 }

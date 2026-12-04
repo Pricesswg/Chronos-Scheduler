@@ -4,7 +4,7 @@ import { chronosStyles, chronosTokens } from "./styles";
 import { icon } from "./icons";
 import { t, setLang, actionDefLabel } from "./i18n";
 import { actionLabel, setColorSettings, setActionsMap } from "./actions";
-import { resolveBlockTime, fmtHour, computeRepeat, setHassRef, pausedUntil, fmtWhen, serverHour, serverParts, onceCovers, serverTodayIso, onceWindow, fmtOnce } from "./utils";
+import { resolveBlockTime, fmtHour, computeRepeat, setHassRef, pausedUntil, fmtWhen, serverHour, scheduleLiveNow, onceWindow, fmtOnce } from "./utils";
 import {
   fetchSchedules, fetchDevices, fetchRules, fetchHistory, fetchForecast,
   fetchSettings, fetchActions, type HistoryEntry,
@@ -176,25 +176,6 @@ export class ChronosScheduleCard extends LitElement {
     }).catch(() => []);
   }
 
-  // ---- schedule status math (mirrors screens/live.ts + scheduler) ----
-
-  private _inDateRange(s: Schedule): boolean {
-    const dr = s.date_range;
-    if (!dr) return true;
-    const { start_month: sm, start_day: sd, end_month: em, end_day: ed } = dr;
-    if (!(sm && sd && em && ed)) return true;
-    const now = serverParts();
-    const cur = now.month * 100 + now.day;
-    const start = sm * 100 + sd;
-    const end = em * 100 + ed;
-    return start <= end ? start <= cur && cur <= end : cur >= start || cur <= end;
-  }
-
-  private _runsToday(s: Schedule): boolean {
-    const weekday = serverParts().weekday;
-    return onceCovers(s, serverTodayIso()) ?? (!!(s.days?.[weekday] ?? 1) && this._inDateRange(s));
-  }
-
   private _hourToLabel(h: number): string {
     return fmtHour(Math.min(h, 23 + 59 / 60));
   }
@@ -272,7 +253,7 @@ export class ChronosScheduleCard extends LitElement {
 
     void this._tick; // re-render dependency for the minute clock
     const nowHour = serverHour();
-    const runsToday = this._runsToday(s);
+    const runsToday = scheduleLiveNow(s, this._settings?.mode || "home");
     const active = runsToday
       ? s.blocks.find((b) => nowHour >= resolveBlockTime(b, "start") && nowHour < resolveBlockTime(b, "end"))
       : undefined;

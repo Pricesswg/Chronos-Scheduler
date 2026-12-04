@@ -4,7 +4,7 @@ import { chronosStyles } from "../styles";
 import { icon, deviceIcon, weatherIcon } from "../icons";
 import { getDeviceColor } from "../device-colors";
 import { actionLabel } from "../actions";
-import { resolveBlockTime, serverParts, onceCovers, serverTodayIso } from "../utils";
+import { resolveBlockTime, serverParts, scheduleLiveNow, pausedUntil, fmtWhen } from "../utils";
 import { t } from "../i18n";
 import type { ChronosCard } from "../chronos-card";
 import "../timeline";
@@ -165,12 +165,11 @@ export class ChronosLive extends LitElement {
     const windUnit = weatherState?.attributes?.wind_speed_unit || "km/h";
     const fx = this._fx(condition, (settings as any)?.live_fx !== false);
 
-    // Backend convention: days[0] = Monday (Python weekday()), which is what
-    // serverParts() returns, on the server's clock. A schedule that doesn't
-    // run today (day mask or date_range) must not show an "active" block.
-    const weekday = serverParts().weekday;
+    // Same gate as the backend (gate.schedule_is_live): a paused schedule,
+    // one of another mode or not on today's calendar shows no active block.
+    const mode = this.card.currentMode();
     const liveSchedules = schedules.filter((s) => s.enabled).map((s) => {
-      const today = onceCovers(s, serverTodayIso()) ?? (!!(s.days?.[weekday] ?? 1) && this._inDateRange(s));
+      const today = scheduleLiveNow(s, mode);
       const active = today
         ? s.blocks.find((b) => {
             const st = resolveBlockTime(b, "start");
@@ -231,7 +230,9 @@ export class ChronosLive extends LitElement {
                     <strong>${schedule.name}</strong>
                     ${active
                       ? html`<span class="chip chip--accent">${actionLabel(schedule.device_type, active.action)}</span>`
-                      : html`<span class="chip">${today ? t("schedule.next_block") : t("live.not_today")}</span>`}
+                      : html`<span class="chip">${today ? t("schedule.next_block")
+                          : pausedUntil(schedule) ? t("pause.badge", { when: fmtWhen(pausedUntil(schedule)!) })
+                          : t("live.not_today")}</span>`}
                   </div>
                   <button class="btn btn--sm btn--ghost" @click=${() => this.card.selectSchedule(schedule.id, "editor")}>
                     ${t("device.open_schedule")} ${icon("chevron-right", 12)}
@@ -553,21 +554,6 @@ export class ChronosLive extends LitElement {
   }
 
   // ------------------------------------------------------------- helpers
-
-  /** Mirror of the backend's _is_in_date_range: year-agnostic month/day
-   * range, wrapping across year-end when start > end. */
-  private _inDateRange(s: any): boolean {
-    const dr = s.date_range;
-    if (!dr) return true;
-    const sm = dr.start_month, sd = dr.start_day, em = dr.end_month, ed = dr.end_day;
-    if (!(sm && sd && em && ed)) return true;
-    const now = serverParts();
-    const cur = now.month * 100 + now.day;
-    const start = sm * 100 + sd;
-    const end = em * 100 + ed;
-    if (start <= end) return start <= cur && cur <= end;
-    return cur >= start || cur <= end;
-  }
 
   private _computeBarPercent(d: any, state: any): number {
     if (!state) return 0;

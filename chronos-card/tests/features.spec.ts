@@ -508,3 +508,15 @@ test("a rule's threshold loses its unit but keeps its value when edited", async 
   });
   expect(parsed).toEqual(["22", "50", "rainy", "-3.5"]);
 });
+
+test("Live and Week follow the backend's gate: pause, and the yearly range", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-07-15T17:30:00Z")); // Wednesday evening
+  await mount(page, "live");
+  const s2 = page.locator("chronos-live .card--ghost").filter({ hasText: S2 });
+  await expect(s2).toContainText("In pausa fino a");
+  await page.evaluate(() => (window as any).__open("week"));
+  // The winter heating (15 Oct - 15 Apr) has no row in a July week.
+  const grid = page.locator("chronos-week .weekgrid__row .truncate");
+  await expect(grid.filter({ hasText: S1 })).toHaveCount(7);
+  await expect(grid.filter({ hasText: S3 })).toHaveCount(0);
+});
