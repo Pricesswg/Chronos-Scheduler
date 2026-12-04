@@ -601,3 +601,26 @@ test.describe("Live forecast hours", () => {
     await expect(page.locator("chronos-live .lv-hour .h").first()).toHaveText(expected);
   });
 });
+
+test("the weather map keeps its overlay across a view switch", async ({ page }) => {
+  await page.route(/openweathermap|rainviewer/, (r) => r.abort());
+  await mount(page, "live");
+  const hasOverlay = () => page.evaluate(async () => {
+    const m = document.querySelector("#wm") as any;
+    await m.updateComplete;
+    return { layer: m._owmLayer, tile: !!m._owm && m._map?.hasLayer(m._owm) };
+  });
+  await page.evaluate(async () => {
+    const m = document.createElement("chronos-weather-map") as any;
+    Object.assign(m, { id: "wm", lat: 45.6, lon: 13.8, owmKey: "test" });
+    m.style.cssText = "display:block;width:400px;height:300px";
+    document.body.append(m);
+    await m.updateComplete;
+  });
+  await page.locator("#wm .lchip").nth(1).click(); // the first chip is radar
+  const before = await hasOverlay();
+  expect(before.tile).toBe(true);
+  // Detach and reattach, as a tab or view switch does.
+  await page.evaluate(() => { const m = document.querySelector("#wm")!; m.remove(); document.body.append(m); });
+  expect(await hasOverlay()).toEqual(before);
+});

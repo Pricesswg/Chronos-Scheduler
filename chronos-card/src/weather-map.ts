@@ -339,6 +339,13 @@ export class ChronosWeatherMap extends LitElement {
       icon: L.divIcon({ className: "home-dot", iconSize: [14, 14] }),
       interactive: false,
     }).addTo(this._map);
+    // A view switch tears the map down but keeps the chosen overlay; put it
+    // back (reset first, since _setOwm toggles off a layer already selected).
+    if (this._owmLayer) {
+      const cur = this._owmLayer;
+      this._owmLayer = "";
+      this._setOwm(cur);
+    }
     // Leaflet measures its container once; the card lays out asynchronously
     // (tab switch, sidebar collapse), so keep the size in sync.
     this._ro = new ResizeObserver(() => this._map?.invalidateSize());
