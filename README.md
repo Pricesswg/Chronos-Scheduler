@@ -500,7 +500,7 @@ The probe's fake backend answers `chronos/actions`, `chronos/weather/attributes`
 
 Both suites run in CI on every push (`.github/workflows/validate.yml`), next to the HACS and hassfest validations.
 
-Releases are produced via `scripts/release.sh <version> "<release notes>"` which bumps versions in `const.py`, `manifest.json`, and `chronos-card/src/version.ts`, rebuilds, commits, tags, pushes and creates the GitHub release.
+Releases are produced via `scripts/release.sh <version> "<release notes>"` which bumps versions in `const.py`, `manifest.json`, and `chronos-card/src/version.ts`, runs the typecheck and the i18n check, rebuilds, commits, tags, pushes and creates the GitHub release.
 
 ## License
 

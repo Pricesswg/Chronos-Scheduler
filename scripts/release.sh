@@ -81,6 +81,12 @@ if [ "$LOCAL_AHEAD" -gt 0 ]; then
   exit 1
 fi
 
+# Cheap checks before anything is touched: `git add -A` below ships whatever
+# is in the tree, so a type error or a missing translation must stop here,
+# not in a published release. The full suites stay in CI.
+echo "==> Typecheck and i18n check"
+(cd chronos-card && npx tsc --noEmit && npm run test:i18n)
+
 echo "==> Bumping version to $VERSION"
 
 # const.py
