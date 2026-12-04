@@ -167,7 +167,6 @@ async def _register_frontend_card(hass: HomeAssistant) -> None:
         return
 
     # --- 1. Copy to /config/www/ ---
-    local_url = f"/local/chronos-card.js?v={VERSION}"
     dst_dir = Path(hass.config.path("www"))
     dst = dst_dir / "chronos-card.js"
     # Icon: copied to /config/www/ too, so the card can point at it
@@ -198,12 +197,8 @@ async def _register_frontend_card(hass: HomeAssistant) -> None:
         _LOGGER.exception("Chronos: failed to copy files to /config/www/")
         # Keep going anyway, the static-path fallback may still work
 
-    # NOTE: the Lovelace resource auto-registration was removed in v1.10.4
-    # to avoid conflicts with HACS (see docstring above and issue #2).
-    # `local_url` is still computed because some logs and the README point
-    # at it, but it is no longer written to the lovelace_resources
-    # collection.
-    _ = local_url  # noqa: F841
+    # No Lovelace resource is written: doing it raced HACS' own registration
+    # and lost resources after a reboot (issue #2, removed in v1.10.4).
 
     # --- 2. Fallback: static path /chronos_static/ + add_extra_js_url ---
     if not hass.data.get(_CARD_REGISTERED_FLAG):
@@ -216,66 +211,6 @@ async def _register_frontend_card(hass: HomeAssistant) -> None:
         except Exception:
             _LOGGER.warning("Chronos: fallback static path not available", exc_info=True)
         hass.data[_CARD_REGISTERED_FLAG] = True
-
-
-async def _upsert_lovelace_resource(hass: HomeAssistant, url: str) -> None:
-    """DEPRECATED, no longer called by the setup as of v1.10.4.
-
-    It conflicted with the registration performed by HACS when the bundle
-    was installed via HACS: two back-to-back writes on the same
-    `lovelace_resources` collection left HA's in-memory state inconsistent,
-    with resources disappearing from the UI after a reboot while staying
-    intact on disk (issue #2).
-
-    Kept in the module as a reference and for potential manual use; the
-    setup today relies only on (1) copying the bundle to /config/www and
-    (2) add_extra_js_url on /chronos_static/, which are enough to load the
-    card without touching lovelace_resources. For manual installs outside
-    HACS, the procedure to add the resource by hand is described in the
-    README."""
-    lovelace = hass.data.get("lovelace")
-    if lovelace is None:
-        _LOGGER.debug("Chronos: lovelace data not available")
-        return
-
-    # Compatibility: recent HA versions expose hass.data["lovelace"] as an
-    # object with a .resources attribute; older ones as a dict.
-    resources = getattr(lovelace, "resources", None)
-    if resources is None and isinstance(lovelace, dict):
-        resources = lovelace.get("resources")
-
-    if resources is None:
-        _LOGGER.debug("Chronos: Lovelace resources collection not found")
-        return
-
-    # Load if not loaded yet
-    loaded = getattr(resources, "loaded", None)
-    if loaded is False:
-        await resources.async_load()
-        try:
-            resources.loaded = True
-        except Exception:
-            pass
-
-    items = list(resources.async_items())
-    matching = [
-        r for r in items
-        if "chronos-card.js" in str(r.get("url") or "")
-    ]
-
-    if matching:
-        first = matching[0]
-        if str(first.get("url")) != url:
-            await resources.async_update_item(
-                first["id"], {"res_type": "module", "url": url}
-            )
-            _LOGGER.info("Chronos: updated Lovelace resource → %s", url)
-        for dup in matching[1:]:
-            await resources.async_delete_item(dup["id"])
-            _LOGGER.info("Chronos: removed duplicate Lovelace resource id=%s", dup.get("id"))
-    else:
-        await resources.async_create_item({"res_type": "module", "url": url})
-        _LOGGER.info("Chronos: created Lovelace resource → %s", url)
 
 
 def _resolve_area_name(hass: HomeAssistant, entity_id: str) -> str:
@@ -355,40 +290,13 @@ def _register_services(hass: HomeAssistant) -> None:
     )
 
     async def _svc_schedule_toggle(call) -> None:
-        # Enable/disable a schedule from HA automations without exposing
-        # entities (deliberate choice: no switches, keep HA lean). Target
-        # by id or by name; the name is friendlier in automations but must
-        # be unique, on a tie the service refuses instead of toggling the
-        # wrong schedule.
+        # Enable/disable a schedule from HA automations, by id or by unique
+        # name; on an ambiguous name the service refuses instead of guessing.
         store: ChronosStore = hass.data[DOMAIN]["store"]
         enabled = bool(call.data["enabled"])
-        sched_id = str(call.data.get("schedule_id") or "").strip()
-        name = str(call.data.get("name") or "").strip()
-        if sched_id:
-            sched = store.get_schedule(sched_id)
-            if sched is None:
-                _LOGGER.warning(
-                    "Chronos schedule_toggle: no schedule with id %r", sched_id
-                )
-                return
-        else:
-            matches = [
-                s for s in store.schedules
-                if s.get("name", "").strip().casefold() == name.casefold()
-            ]
-            if not matches:
-                _LOGGER.warning(
-                    "Chronos schedule_toggle: no schedule named %r", name
-                )
-                return
-            if len(matches) > 1:
-                _LOGGER.warning(
-                    "Chronos schedule_toggle: name %r matches %d schedules, "
-                    "use schedule_id instead (%s)",
-                    name, len(matches), ", ".join(s["id"] for s in matches),
-                )
-                return
-            sched = matches[0]
+        sched = _schedule_from_call(store, call, "schedule_toggle")
+        if sched is None:
+            return
         await hass.data[DOMAIN]["scheduler"].set_enabled(sched["id"], enabled)
         notify_entities(hass, structural=False)
         _LOGGER.info(
@@ -472,10 +380,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if hass.data.get(_PANEL_REGISTERED_FLAG):
         async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)
         hass.data[_PANEL_REGISTERED_FLAG] = False
-    data = hass.data.pop(DOMAIN, {})
-    scheduler = data.get("scheduler")
-    if scheduler:
-        await scheduler.stop()
+    # The scheduler stops through entry.async_on_unload (set in setup).
+    hass.data.pop(DOMAIN, None)
     return unload_ok
 
 

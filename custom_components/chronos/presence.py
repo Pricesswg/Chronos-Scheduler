@@ -106,9 +106,7 @@ class PresenceMixin:
     def _presence_entities(self, sched: dict, block: dict | None) -> list[str]:
         """Entity ids the presence simulation may pick from: the block's own
         device subset when it has one, the schedule's devices otherwise."""
-        sched_ids = sched.get("device_ids", []) or []
-        subset = (block or {}).get("device_ids")
-        ids = [d for d in subset if d in set(sched_ids)] if isinstance(subset, list) and subset else list(sched_ids)
+        ids = self._block_device_ids(sched, block)
         out = []
         for device_id in ids:
             device = self._store.get_device(device_id)

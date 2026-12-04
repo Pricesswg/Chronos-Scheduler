@@ -34,10 +34,6 @@ def mode_list(settings: dict[str, Any] | None) -> list[dict[str, str]]:
     return out or default_modes()
 
 
-def mode_ids(settings: dict[str, Any] | None) -> list[str]:
-    return [m["id"] for m in mode_list(settings)]
-
-
 def mode_label(mode: dict[str, str]) -> str:
     return mode.get("name") or mode["id"]
 

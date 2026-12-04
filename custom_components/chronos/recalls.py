@@ -7,8 +7,8 @@ import logging
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
-from .const import ACTIONS_BY_TYPE, AUTO_OFF_SERVICE, EVENT_BLOCK_EXECUTED, OFF_RECALL_MAX_AGE_HOURS
-from .events import fire_with_context, log_to_logbook, make_history_entry
+from .const import AUTO_OFF_SERVICE, EVENT_BLOCK_EXECUTED, OFF_RECALL_MAX_AGE_HOURS
+from .events import fire_with_context, get_action_def, log_to_logbook, make_history_entry
 from .gate import schedule_is_live
 
 _LOGGER = logging.getLogger(__name__)
@@ -278,13 +278,7 @@ class RecallsMixin:
             if state is None or state.state in ("unavailable", "unknown"):
                 continue
             # The per-block device subset may have been narrowed meanwhile.
-            sched_ids = sched.get("device_ids", []) or []
-            subset = active_block.get("device_ids")
-            if isinstance(subset, list) and subset:
-                allowed = [d for d in subset if d in set(sched_ids)]
-            else:
-                allowed = list(sched_ids)
-            if rec.get("device_id") not in allowed:
+            if rec.get("device_id") not in self._block_device_ids(sched, active_block):
                 self._pending_recalls.pop(key, None)
                 dirty = True
                 continue
@@ -316,10 +310,7 @@ class RecallsMixin:
         device_type = sched.get("device_type", "")
         action = block.get("action", {}) or {}
         action_id = action.get("id")
-        action_def = next(
-            (a for a in ACTIONS_BY_TYPE.get(device_type, []) if a["id"] == action_id),
-            None,
-        )
+        action_def = get_action_def(device_type, action_id)
         if not action_def or not action_def.get("service"):
             return True  # not dispatchable: close the recall without errors
         domain, _, service = action_def["service"].partition(".")

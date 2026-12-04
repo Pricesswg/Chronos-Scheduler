@@ -99,6 +99,18 @@ class DispatchMixin:
         await self._dispatch_action(sched, block)
 
 
+    @staticmethod
+    def _block_device_ids(sched: dict, block: dict | None) -> list[str]:
+        """The devices a block drives: its own `device_ids` subset when set
+        (intersected with the schedule's list, so a stale reference is
+        dropped), else every device of the schedule."""
+        sched_ids = sched.get("device_ids") or []
+        subset = (block or {}).get("device_ids")
+        if isinstance(subset, list) and subset:
+            allowed = set(sched_ids)
+            return [d for d in subset if d in allowed]
+        return list(sched_ids)
+
     async def _apply_block_end(self, sched: dict, block: dict) -> None:
         """Send a block's end action, when the block asked to act on both of
         its edges and nothing took over.
@@ -141,13 +153,7 @@ class DispatchMixin:
         # off-recall armed (and a truthful History entry) instead of a bare
         # failure. Everything else is a normal dispatch.
         if action_def.get("kind") == "off" and action_def.get("service"):
-            sched_ids = sched.get("device_ids", []) or []
-            subset = block.get("device_ids")
-            if isinstance(subset, list) and subset:
-                allowed = set(sched_ids)
-                device_ids = [d for d in subset if d in allowed]
-            else:
-                device_ids = list(sched_ids)
+            device_ids = self._block_device_ids(sched, block)
             sent = False
             for device_id in device_ids:
                 device = self._store.get_device(device_id)
@@ -483,17 +489,7 @@ class DispatchMixin:
                 )
             return
 
-        # Per-block device subset: when the block sets `device_ids`, restrict
-        # the dispatch to that subset (intersected with the schedule's device
-        # list, defending against stale references). When unset/empty, fall
-        # back to the schedule's full device list.
-        sched_ids = sched.get("device_ids", []) or []
-        block_subset = block.get("device_ids")
-        if isinstance(block_subset, list) and block_subset:
-            allowed = set(sched_ids)
-            device_ids = [d for d in block_subset if d in allowed]
-        else:
-            device_ids = list(sched_ids)
+        device_ids = self._block_device_ids(sched, block)
         if not device_ids:
             _LOGGER.warning(
                 "Chronos: schedule=%s has NO device_ids — action skipped",

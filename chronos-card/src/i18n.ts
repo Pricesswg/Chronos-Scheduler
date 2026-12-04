@@ -29,10 +29,6 @@ export function setLang(input: string | undefined | null): Lang {
   return _lang;
 }
 
-export function getLang(): Lang {
-  return _lang;
-}
-
 /** t(key), or `fallback` when no language knows the key (t returns the key
  * itself then, which is never empty, so `t(k) || x` cannot fall back). */
 export function tOr(key: string, fallback: string): string {
