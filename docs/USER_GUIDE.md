@@ -160,7 +160,7 @@ The editor does not save a schedule whose last date is already behind us, since 
 
 Each schedule card has a pause button next to its toggle. **Skip today** pauses the schedule until midnight; the other presets pause it for a few hours or until a date and time you pick. While paused the card shows *Paused until …*, the schedule does nothing, and Chronos resumes on its own when the deadline passes, re-applying the block that should be running at that moment. The button turns into **Resume** to end the pause early.
 
-Pausing is not the same as disabling: the schedule stays enabled and comes back by itself. One safety rule applies: what Chronos had switched on is switched off first. A running block with an end action gets that action at once (a valve on a plug must not stay open because its switch-off was paused away), and presence-simulation lights go off. A device you switched on yourself is left as it is.
+Pausing is not the same as disabling: the schedule stays enabled and comes back by itself. One safety rule applies: what Chronos had switched on is switched off first. A running block with an end action gets that action at once (a valve on a plug must not stay open because its switch-off was paused away), and presence-simulation lights go off. A device you switched on yourself is left as it is. Switching a schedule off, or deleting it, follows the same rule; switching it back on inside a block re-applies that block at once.
 
 The same pause is available as a `button` entity per schedule (`<name> skip today`) and as the `chronos.pause` and `chronos.resume` services, for dashboards and automations.
 

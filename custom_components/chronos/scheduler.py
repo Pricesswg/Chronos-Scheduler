@@ -242,8 +242,8 @@ class ChronosScheduler(
         sid = str(sched.get("id", ""))
         if not sched.get("enabled") or self._once_busy(sid):
             return
+        await self._release_devices(sched)
         await self._store.async_toggle_schedule(sid, False)
-        self._last_executed.pop(sid, None)
         self._store.append_history(make_history_entry(
             sched, kind="system", action_id="once_finished", entity_id=None,
             value="single-date schedule finished: disabled",
@@ -273,11 +273,7 @@ class ChronosScheduler(
         if sched is None:
             return {"ok": False, "error": f"schedule {schedule_id} not found"}
         if until is not None:
-            previous = self._last_executed.pop(schedule_id, None)
-            if previous is not None:
-                await self._apply_block_end(sched, previous)
-            for key in [k for k in self._presence_state if k.startswith(f"{schedule_id}:")]:
-                await self._presence_switch_off(sched, key)
+            await self._release_devices(sched)
             await self._store.async_set_pause(schedule_id, until.isoformat())
             _LOGGER.info("Chronos: schedule %s paused until %s", sched.get("name"), until.isoformat())
         else:
@@ -288,6 +284,37 @@ class ChronosScheduler(
             await self._tick(dt_util.utcnow())
         async_dispatcher_send(self._hass, SIGNAL_STATE)
         return {"ok": True, "paused_until": sched.get("paused_until")}
+
+    async def _release_devices(self, sched: dict) -> None:
+        """Hand the devices back when the schedule stops acting (pause,
+        switch off, removal, single date over): the running block's end
+        action now, presence lights off, bookkeeping reset so a later
+        resume re-applies the active block instead of firing a stale end."""
+        sid = str(sched.get("id", ""))
+        previous = self._last_executed.pop(sid, None)
+        if previous is not None:
+            await self._apply_block_end(sched, previous)
+        for key in [k for k in self._presence_state if k.startswith(f"{sid}:")]:
+            await self._presence_switch_off(sched, key)
+
+    async def set_enabled(self, schedule_id: str, enabled: bool) -> None:
+        """Switch a schedule on or off. Every path (card, service, switch
+        entity) goes through here so they all release the devices alike.
+        Raises ValueError for an unknown id."""
+        sched = self._store.get_schedule(schedule_id)
+        if sched is not None and not enabled:
+            await self._release_devices(sched)
+        await self._store.async_toggle_schedule(schedule_id, enabled)
+        if enabled:
+            self._last_executed.pop(schedule_id, None)
+            await self._tick(dt_util.utcnow())
+        async_dispatcher_send(self._hass, SIGNAL_STATE)
+
+    async def remove_schedule(self, schedule_id: str) -> None:
+        sched = self._store.get_schedule(schedule_id)
+        if sched is not None:
+            await self._release_devices(sched)
+        await self._store.async_remove_schedule(schedule_id)
 
     async def stop(self) -> None:
         if self._unsub_tick:

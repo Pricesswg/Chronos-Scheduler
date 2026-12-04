@@ -375,7 +375,7 @@ def _register_services(hass: HomeAssistant) -> None:
                 )
                 return
             sched = matches[0]
-        await store.async_toggle_schedule(sched["id"], enabled)
+        await hass.data[DOMAIN]["scheduler"].set_enabled(sched["id"], enabled)
         notify_entities(hass, structural=False)
         _LOGGER.info(
             "Chronos schedule_toggle: %s (%s) -> enabled=%s",
@@ -572,8 +572,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
     async def ws_schedules_remove(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
     ) -> None:
-        store: ChronosStore = hass.data[DOMAIN]["store"]
-        await store.async_remove_schedule(msg["schedule_id"])
+        await hass.data[DOMAIN]["scheduler"].remove_schedule(msg["schedule_id"])
         notify_entities(hass, structural=True)
         connection.send_result(msg["id"], {"success": True})
 
@@ -586,9 +585,8 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
     async def ws_schedules_toggle(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
     ) -> None:
-        store: ChronosStore = hass.data[DOMAIN]["store"]
         try:
-            await store.async_toggle_schedule(msg["schedule_id"], msg["enabled"])
+            await hass.data[DOMAIN]["scheduler"].set_enabled(msg["schedule_id"], msg["enabled"])
             notify_entities(hass, structural=False)
             connection.send_result(msg["id"], {"success": True})
         except ValueError as err:

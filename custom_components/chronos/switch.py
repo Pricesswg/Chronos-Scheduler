@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import notify_entities
+from .const import DOMAIN
 from .entity import ChronosScheduleEntity, async_setup_schedule_platform
 
 
@@ -46,6 +47,6 @@ class ChronosScheduleSwitch(ChronosScheduleEntity, SwitchEntity):
         await self._set(False)
 
     async def _set(self, enabled: bool) -> None:
-        await self._store.async_toggle_schedule(self._schedule_id, enabled)
+        await self.hass.data[DOMAIN]["scheduler"].set_enabled(self._schedule_id, enabled)
         # Refresh the binary_sensor / sensor too, not just this switch.
         notify_entities(self.hass, structural=False)

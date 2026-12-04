@@ -102,3 +102,38 @@ async def test_restart_keeps_the_pause(hass, store, calls, clock):
     fresh = ChronosScheduler(hass, store)
     await tick_at(fresh, hass, clock, 19, 0)
     assert calls == [], "the deadline is on the schedule record, so a restart honours it"
+
+
+async def test_switch_off_mid_block_closes_it_and_next_day_sends_no_stale_end(hass, store, scheduler, calls, clock):
+    _lamp(store, hass)
+    await tick_at(scheduler, hass, clock, 18, 0)
+    clock.move_to(local(19))
+    await scheduler.set_enabled("s1", False)
+    await hass.async_block_till_done()
+    assert names(calls) == ["switch.turn_on", "switch.turn_off"], "switching off ends the running block"
+    # Back on the next afternoon, outside the block: no leftover end action.
+    clock.move_to(local(15, day="2026-09-08"))
+    await scheduler.set_enabled("s1", True)
+    await tick_at(scheduler, hass, clock, 15, 1, day="2026-09-08")
+    assert names(calls) == ["switch.turn_on", "switch.turn_off"]
+
+
+async def test_switch_back_on_inside_the_block_reapplies_it(hass, store, scheduler, calls, clock):
+    _lamp(store, hass)
+    await tick_at(scheduler, hass, clock, 18, 0)
+    clock.move_to(local(19))
+    await scheduler.set_enabled("s1", False)
+    clock.move_to(local(19, 30))
+    await scheduler.set_enabled("s1", True)
+    await hass.async_block_till_done()
+    assert names(calls) == ["switch.turn_on", "switch.turn_off", "switch.turn_on"]
+
+
+async def test_removing_a_running_schedule_closes_its_block(hass, store, scheduler, calls, clock):
+    _lamp(store, hass)
+    await tick_at(scheduler, hass, clock, 18, 0)
+    clock.move_to(local(19))
+    await scheduler.remove_schedule("s1")
+    await hass.async_block_till_done()
+    assert names(calls) == ["switch.turn_on", "switch.turn_off"]
+    assert store.get_schedule("s1") is None
