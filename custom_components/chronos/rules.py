@@ -193,13 +193,17 @@ class RulesMixin:
             if rule.get("effect") != "force_action":
                 continue
             # If rule targets a specific block, only fire when that block is active
-            target_idx = rule.get("block_index")
-            if isinstance(target_idx, int) and target_idx != current_idx:
-                continue
             # Keyed by rule id (stable across reorders/deletions), per
             # schedule: a rule shared by two schedules keeps independent
             # edge state on each.
             key = f"{sched_id}:{rule.get('id', idx)}"
+            target_idx = rule.get("block_index")
+            if isinstance(target_idx, int) and target_idx != current_idx:
+                # Outside its block the rule re-arms: a condition still true
+                # when the block starts again tomorrow is a new edge.
+                if key in self._rule_state:
+                    self._rule_state[key]["last_eval"] = False
+                continue
             state = self._rule_state.setdefault(key, {"last_eval": False, "last_fire": None})
             try:
                 current = await self._evaluate_rule(rule)
