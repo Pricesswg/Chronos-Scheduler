@@ -521,7 +521,7 @@ export class ChronosLive extends LitElement {
         <div class="card__header"><div style="flex:1"><h3 class="card__title">${t("live.hourly.title")}</h3><p class="card__sub">${t("live.hourly.hint")}</p></div></div>
         <div class="lv-hours">
           ${hours.map((w, i) => {
-            const h = new Date(w.datetime || "").getHours?.() ?? 0;
+            const h = this._forecastHour(w);
             const cond = w.condition || "cloud";
             const wind = typeof w.wind_speed === "number" ? w.wind_speed : null;
             const sev = severityFor(cond, wind !== null ? toKmh(wind, windUnit) : null);
@@ -531,7 +531,7 @@ export class ChronosLive extends LitElement {
             const rain = typeof w.precipitation === "number" && w.precipitation > 0 ? w.precipitation : null;
             return html`
               <button class="lv-hour" data-sel=${i === sel ? "1" : "0"} @click=${() => { this._selHour = i; }}>
-                <div class="h mono">${String(h).padStart(2, "0")}</div>
+                <div class="h mono">${h}</div>
                 <div class="ic" style="color:${c}">${weatherIcon(cond, 16)}</div>
                 <div class="tp mono">${temp !== null ? Math.round(temp) + "°" : "—"}</div>
                 <div class="bar" style="height:${barH.toFixed(0)}px;background:${c}"></div>
@@ -542,7 +542,7 @@ export class ChronosLive extends LitElement {
         </div>
         ${cur ? html`
           <div class="lv-detail">
-            <span><b>${String(new Date(cur.datetime || "").getHours?.() ?? 0).padStart(2, "0")}:00</b> · ${this._conditionLabel(cur.condition || "")}</span>
+            <span><b>${this._forecastHour(cur)}:00</b> · ${this._conditionLabel(cur.condition || "")}</span>
             ${typeof cur.temperature === "number" ? html`<span>${icon("temp", 12)} <b>${fmtNum(cur.temperature)}°</b></span>` : nothing}
             ${typeof cur.precipitation === "number" ? html`<span>${icon("rain", 12)} <b>${fmtNum(cur.precipitation)} mm</b>${typeof cur.precipitation_probability === "number" ? html` · ${cur.precipitation_probability}% ${t("live.hourly.rain_prob")}` : nothing}</span>` : nothing}
             ${typeof cur.wind_speed === "number" ? html`<span>${icon("wind", 12)} <b>${Math.round(cur.wind_speed)} ${windUnit}</b></span>` : nothing}
@@ -554,6 +554,13 @@ export class ChronosLive extends LitElement {
   }
 
   // ------------------------------------------------------------- helpers
+
+  /** "HH" of a forecast entry on the server's clock, like the timeline
+   * ribbon; "--" when the entry has no readable time. */
+  private _forecastHour(w: { datetime?: string }): string {
+    const d = new Date(w?.datetime || "");
+    return isNaN(d.getTime()) ? "--" : String(serverParts(d).hour).padStart(2, "0");
+  }
 
   private _computeBarPercent(d: any, state: any): number {
     if (!state) return 0;

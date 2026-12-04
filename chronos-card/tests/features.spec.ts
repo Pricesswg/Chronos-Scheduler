@@ -583,3 +583,21 @@ test("History names a finished single-date schedule in words", async ({ page }) 
   await expect(screen).toContainText("Programmazione a data singola conclusa");
   await expect(screen).not.toContainText("history.system.once_finished");
 });
+
+test.describe("Live forecast hours", () => {
+  test.use({ timezoneId: "Asia/Tokyo" });
+
+  test("the hourly strip reads the server's clock, like the timeline ribbon", async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await page.goto("/");
+    await page.waitForFunction(() => typeof (window as any).__mount === "function");
+    await page.evaluate(() => (window as any).__mount({ host: "card", timeZone: "America/New_York" }));
+    await page.evaluate(() => (window as any).__open("live"));
+    const expected = await page.evaluate(async () => {
+      const f = await (window as any).__card.hass.callWS({ type: "chronos/preview/forecast" });
+      const h = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "America/New_York" }).format(new Date(f[0].datetime));
+      return h.padStart(2, "0");
+    });
+    await expect(page.locator("chronos-live .lv-hour .h").first()).toHaveText(expected);
+  });
+});
