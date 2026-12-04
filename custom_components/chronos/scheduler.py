@@ -23,6 +23,7 @@ from .gate import (
     pause_deadline,
     runs_on_day,
     schedule_is_live,
+    schedule_runs_in_mode,
 )
 from .store import ChronosStore
 from .timing import jitter_minutes
@@ -527,10 +528,23 @@ class ChronosScheduler(
     def _next_change_dt(self, sched: dict, local_now, current_hour: float, running: bool, block):
         """Next boundary the schedule will cross: the running block's end, else
         the next block start today, else the earliest start on the next day the
-        schedule runs (scanning up to 7 days ahead). None if never."""
+        schedule runs (scanning up to 7 days ahead). None if never.
+        Same gate as the tick: nothing in a mode that excludes the schedule,
+        and nothing before a pause runs out."""
+        if not sched.get("enabled") or not schedule_runs_in_mode(sched, self._mode()):
+            return None
         if running and block is not None:
             return self._hour_to_dt(local_now, self._resolve_block_time(block, "end"))
         blocks = self._effective_blocks(sched)
+        if is_paused(sched, local_now):
+            resume = pause_deadline(sched)
+            resume = (resume.replace(tzinfo=local_now.tzinfo) if resume.tzinfo is None
+                      else resume.astimezone(local_now.tzinfo))
+            resume_hour = resume.hour + resume.minute / 60
+            # A pause that runs out inside a block: the tick re-applies it then.
+            if runs_on_day(sched, resume) and self._block_at(blocks, resume_hour)[0] is not None:
+                return resume
+            local_now, current_hour = resume, resume_hour
         # Remaining starts today (only if the schedule runs today at all).
         runs_today = bool(sched.get("enabled")) and runs_on_day(sched, local_now)
         if runs_today:

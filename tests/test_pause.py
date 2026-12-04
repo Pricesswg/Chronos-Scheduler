@@ -137,3 +137,20 @@ async def test_removing_a_running_schedule_closes_its_block(hass, store, schedul
     await hass.async_block_till_done()
     assert names(calls) == ["switch.turn_on", "switch.turn_off"]
     assert store.get_schedule("s1") is None
+
+
+async def test_next_change_waits_for_the_pause_and_the_mode(hass, store, scheduler, clock):
+    sched = _lamp(store, hass)
+    clock.move_to(local(12))
+    # Skip today: not 18:00 today, 18:00 tomorrow.
+    sched["paused_until"] = local(0, day="2026-09-08").isoformat()
+    nxt = scheduler.schedule_status(sched)["next_change"]
+    assert (nxt.day, nxt.hour) == (8, 18)
+    # A pause that runs out inside the block: the block re-applies then.
+    sched["paused_until"] = local(19).isoformat()
+    nxt = scheduler.schedule_status(sched)["next_change"]
+    assert (nxt.day, nxt.hour) == (7, 19)
+    # A schedule of another mode never changes anything.
+    sched.pop("paused_until")
+    sched["modes"] = ["away"]
+    assert scheduler.schedule_status(sched)["next_change"] is None
