@@ -89,3 +89,16 @@ async def test_a_broken_schedule_does_not_stop_the_others(hass, store, scheduler
     store.schedules.insert(0, broken)
     await tick_at(scheduler, hass, clock, 18, 0)
     assert names(calls) == ["switch.turn_on"], "the schedule after the broken one still runs"
+
+
+async def test_a_block_ending_at_midnight_on_the_last_day_still_ends(hass, store, scheduler, calls, clock):
+    store.devices = [make_device("d1", "switch.lamp")]
+    action = {"id": "turn_on", "trigger": "both", "end_action": {"id": "turn_off"}}
+    # Monday only, the block runs to midnight.
+    store.schedules = [make_schedule("s1", ["d1"], [{"start": 22, "end": 24, "action": action}], days=[1, 0, 0, 0, 0, 0, 0])]
+    hass.states.async_set("switch.lamp", "off")
+    await tick_at(scheduler, hass, clock, 22, 0)
+    await tick_at(scheduler, hass, clock, 0, 0, day="2026-09-08")
+    assert names(calls) == ["switch.turn_on", "switch.turn_off"]
+    await tick_at(scheduler, hass, clock, 0, 1, day="2026-09-08")
+    assert names(calls) == ["switch.turn_on", "switch.turn_off"], "sent once"

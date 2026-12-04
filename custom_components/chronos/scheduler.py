@@ -302,6 +302,10 @@ class ChronosScheduler(
             await self._finish_once(sched)
             return
         if schedule_is_live(sched, local_now, mode=self._mode()):
+            # The calendar closed while a block still ran (a block ending at
+            # 24:00 on the last scheduled day): hand the devices back now,
+            # as the block's own end would have. A no-op otherwise.
+            await self._release_devices(sched)
             return
 
         # Compute effective blocks: original blocks with continuous rule
