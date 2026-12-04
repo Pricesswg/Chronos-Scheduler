@@ -1,2 +1,28 @@
-# Created by venv; see https://docs.python.org/3/library/venv.html
-*
+# Node / build
+node_modules/
+*.log
+.DS_Store
+
+# TypeScript
+*.tsbuildinfo
+
+# Editor
+.vscode/
+.idea/
+.claude/
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Old build location (now lives in custom_components/chronos/www/)
+/dist/
+
+# Tests
+.pytest_cache/
+chronos-card/test-results/
+chronos-card/playwright-report/
+test-results/
