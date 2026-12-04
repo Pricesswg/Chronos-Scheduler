@@ -105,20 +105,6 @@ rm chronos-card/src/version.ts.bak
 echo "==> Rebuilding card frontend"
 (cd chronos-card && npm run build)
 
-# Sync the icon from the repo root to the places HA + HACS look for it:
-#  - custom_components/chronos/icon.png       (legacy, used by some tools)
-#  - custom_components/chronos/brand/icon.png (HA 2026.3+ Brands Proxy API)
-#  - custom_components/chronos/brand/icon@2x.png (hi-DPI variant)
-if [ -f icon.png ]; then
-  cp icon.png custom_components/chronos/icon.png
-  mkdir -p custom_components/chronos/brand
-  cp icon.png custom_components/chronos/brand/icon.png
-  if command -v sips >/dev/null 2>&1; then
-    sips -Z 512 icon.png --out custom_components/chronos/brand/icon@2x.png >/dev/null 2>&1 || true
-  fi
-  echo "==> Icon synced to custom_components/chronos/{,brand/}"
-fi
-
 echo "==> Commit"
 git add -A
 git commit -m "Release v$VERSION

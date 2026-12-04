@@ -158,8 +158,6 @@ async def _register_frontend_card(hass: HomeAssistant) -> None:
     dst = dst_dir / "chronos-card.js"
     # Icon: copied to /config/www/ too, so the card can point at it
     icon_src = Path(__file__).parent / "brand" / "icon.png"
-    if not icon_src.exists():
-        icon_src = Path(__file__).parent / "icon.png"  # fallback legacy
     icon_dst = dst_dir / "chronos-icon.png"
 
     def _sync_files() -> dict:
