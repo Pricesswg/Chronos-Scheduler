@@ -55,7 +55,7 @@ export async function makeHass({ settings: settingsOverride = {}, timeZone = "Eu
   const states = {
     "switch.valvola_giardino_1": st("off", { friendly_name: "Valvola giardino 1" }),
     "light.sala": st("on", { friendly_name: "Luce sala", brightness: 180, supported_color_modes: ["brightness"] }),
-    "climate.termostato_soggiorno": st("heat", { friendly_name: "Termostato soggiorno", temperature: 21, current_temperature: 20.4, hvac_modes: ["heat", "off"], min_temp: 7, max_temp: 30 }),
+    "climate.termostato_soggiorno": st("heat", { friendly_name: "Termostato soggiorno", temperature: 21, current_temperature: 20.4, hvac_modes: ["heat", "cool", "off"], min_temp: 7, max_temp: 30, fan_modes: ["auto", "low", "middle", "high"], swing_modes: ["on", "off"] }),
     "weather.casa": st("partlycloudy", { friendly_name: "Casa", temperature: 24.5, humidity: 61, wind_speed: 12.3, wind_bearing: 210, pressure: 1013, cloud_coverage: 40, uv_index: 4, temperature_unit: "°C", wind_speed_unit: "km/h", pressure_unit: "hPa", precipitation_unit: "mm" }),
     "sun.sun": st("above_horizon", { elevation: 38.2, azimuth: 195, rising: false, next_rising: iso(6), next_setting: iso(19), next_dawn: iso(5), next_dusk: iso(20) }),
     "sensor.temperatura_esterna": st("23.8", { friendly_name: "Temperatura esterna", unit_of_measurement: "°C", device_class: "temperature" }),

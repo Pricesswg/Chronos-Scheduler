@@ -80,6 +80,9 @@ export interface ActionExtraSpec {
   max?: number;
   step?: number;
   options?: string[];
+  /** Read the options from this attribute of the schedule's entities (e.g.
+   * fan_modes) instead of a fixed list; the row is hidden when none has it. */
+  options_attr?: string;
   placeholder?: string;
   /** When true on a string extras, the editor renders the input as
    * type="password" so the value is masked while editing. The stored

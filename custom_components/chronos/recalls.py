@@ -331,9 +331,7 @@ class RecallsMixin:
                 "action_id": action_id,
                 "value": action.get("value"),
             }, sched)
-            await self._hass.services.async_call(
-                domain, service, service_data, blocking=False, context=child_ctx,
-            )
+            await self._call_device_service(domain, service, service_data, child_ctx)
             self._store.append_history(make_history_entry(
                 sched, kind="block", action_id=action_id,
                 entity_id=entity_id, value=action.get("value"),

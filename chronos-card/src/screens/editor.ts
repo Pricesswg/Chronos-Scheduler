@@ -1261,6 +1261,20 @@ export class ChronosEditor extends LitElement {
         <div class="col" style="gap:8px">
           ${(def.extras || []).map((spec: any) => {
             const cur = extras[spec.key];
+            if (spec.options_attr) {
+              // The entity's own values: brands name fan speeds and swing
+              // positions differently. No device offering any: no row.
+              const sched = this.card._schedules.find((x) => x.id === schedId);
+              const opts = new Set<string>();
+              for (const id of sched?.device_ids || []) {
+                const ent = this.card._devices.find((d) => d.id === id)?.entity_id;
+                const list = ent ? this.card.hass?.states?.[ent]?.attributes?.[spec.options_attr] : null;
+                if (Array.isArray(list)) list.forEach((o: any) => opts.add(String(o)));
+              }
+              if (!opts.size && (cur === undefined || cur === null || cur === "")) return nothing;
+              if (cur) opts.add(String(cur));
+              spec = { ...spec, options: [...opts] };
+            }
             // JSON extras render as a full-width textarea below the label,
             // not in a single row, since their content spans multiple lines.
             if (spec.type === "json") {

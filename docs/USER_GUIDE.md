@@ -140,9 +140,13 @@ The first two belong to the block and can be combined: the auto-off counts from 
 
 The third one is the safety net for the coffee machine switched on at three in the afternoon and forgotten: it is per schedule, applies to all its devices, and ignores the turn-ons made by Chronos itself (recognised by their context), so a block's own mechanisms stay in charge of what Chronos started. It survives a restart: a device found on at startup is handled from the moment it was switched on, unless a block of the schedule is running, in which case the block owns it. A paused or disabled schedule never fires it.
 
-### HVAC mode with the temperature
+### HVAC mode, fan and swing in one block
 
-On a thermostat, the **Set temperature** action has an advanced parameter, **HVAC mode**. When set, it travels in the same `climate.set_temperature` call as the temperature. Some thermostats keep a separate setpoint for each mode, so setting only the temperature stores it on whatever mode the device happens to be in; sending the mode with it puts the setpoint where you meant it. Home Assistant passes the mode to the thermostat's integration, which applies it; leave it empty to send the temperature alone, as before.
+On a thermostat, the **Set temperature** action has advanced parameters that let one block set an air conditioner the way its own app does: **HVAC mode**, **Fan mode**, **Vertical swing** and **Horizontal swing**. All are optional; leave them empty to send the temperature alone, as before.
+
+The HVAC mode travels in the same `climate.set_temperature` call as the temperature, so thermostats that keep a separate setpoint per mode store it on the right one. The fan and swing settings follow in their own calls (`set_fan_mode`, `set_swing_mode`, `set_swing_horizontal_mode`), in that order, each waiting for the previous one: integrations that drive the unit through a cloud service or infrared apply them one after the other instead of letting them overwrite each other. A setting the device refuses shows as an error in History.
+
+The fan and swing lists show the values your entity reports, since every brand names them differently, and a setting appears only if one of the schedule's devices supports it. To have the unit switch off when the block ends, turn on the block's end action, or make it the default for new blocks under `Settings > Time blocks`.
 
 ### Single-date schedules
 

@@ -908,4 +908,7 @@ export const PT_STRINGS: Record<string, string> = {
   "action.extra.hvac_mode": "Modo HVAC",
   "wr.skip.resume.label": "Executar o bloco se a condição deixar de se verificar enquanto está ativo",
   "wr.skip.resume.hint": "Sem esta opção um bloco saltado fica saltado até ao fim. Com ela, assim que a condição deixa de se verificar e o bloco ainda está a decorrer, o Chronos executa-o de imediato, uma só vez. Exemplo: saltar o aquecimento enquanto o sensor de presença está desligado, e aquecer assim que alguém volta. Se várias regras estão a saltar o mesmo bloco, cada uma tem de o permitir, e o bloco arranca quando nenhuma se verifica.",
+  "action.extra.fan_mode": "Ventoinha",
+  "action.extra.swing_mode": "Oscilação vertical",
+  "action.extra.swing_horizontal_mode": "Oscilação horizontal",
 };

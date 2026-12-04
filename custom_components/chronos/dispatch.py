@@ -11,7 +11,7 @@ from homeassistant.core import Context
 from homeassistant.exceptions import ServiceNotFound
 from homeassistant.util import dt as dt_util
 
-from .const import AUTO_OFF_SERVICE, EVENT_BLOCK_EXECUTED, EVENT_COMMAND_ERROR, EVENT_RULE_TRIGGERED
+from .const import AUTO_OFF_SERVICE, CLIMATE_FOLLOWUPS, EVENT_BLOCK_EXECUTED, EVENT_COMMAND_ERROR, EVENT_RULE_TRIGGERED
 from .events import fire_with_context, get_action_def, log_to_logbook, make_history_entry
 
 _LOGGER = logging.getLogger(__name__)
@@ -612,9 +612,7 @@ class DispatchMixin:
                     "action_id": action_id,
                     "value": value,
                 }, sched)
-                await self._hass.services.async_call(
-                    domain, service, service_data, blocking=False, context=child_ctx,
-                )
+                await self._call_device_service(domain, service, service_data, child_ctx)
                 executed_count += 1
                 executed_entities.append(device["entity_id"])
                 self._store.append_history(make_history_entry(
@@ -696,6 +694,28 @@ class DispatchMixin:
                 )
                 self._sequence_tasks[seq_key] = task
 
+
+    async def _call_device_service(self, domain: str, service: str, service_data: dict, context) -> None:
+        """One device's service call. climate.set_temperature carries only
+        temperature and hvac_mode: the fan and swing settings of the same block
+        go out after it, each in its own call (issue #40). Those calls wait for
+        the previous one, so a cloud or IR integration applies them in order
+        instead of racing; without them the call is unchanged, fire and forget."""
+        followups = []
+        if domain == "climate" and service == "set_temperature":
+            for key, svc in CLIMATE_FOLLOWUPS:
+                if key in service_data:
+                    followups.append((svc, {"entity_id": service_data["entity_id"], key: service_data.pop(key)}))
+        if not followups:
+            await self._hass.services.async_call(domain, service, service_data, blocking=False, context=context)
+            return
+        for svc_domain, svc_name, data in [(domain, service, service_data)] + [("climate", s, d) for s, d in followups]:
+            # shortcut: 20 s per call, so a stuck integration cannot hold the
+            # tick; raise it if some cloud climate integration needs longer.
+            await asyncio.wait_for(
+                self._hass.services.async_call(svc_domain, svc_name, data, blocking=True, context=context),
+                timeout=20,
+            )
 
     def _build_service_data(
         self, device_type: str, action_id: str, action: dict, entity_id: str

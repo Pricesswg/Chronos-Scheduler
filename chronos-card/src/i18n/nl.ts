@@ -908,4 +908,7 @@ export const NL_STRINGS: Record<string, string> = {
   "action.extra.hvac_mode": "HVAC-modus",
   "wr.skip.resume.label": "Het blok uitvoeren als de voorwaarde wegvalt terwijl het actief is",
   "wr.skip.resume.hint": "Zonder deze optie blijft een overgeslagen blok overgeslagen tot het einde. Met de optie voert Chronos het meteen en één keer uit zodra de voorwaarde niet meer geldt en het blok nog loopt. Voorbeeld: verwarming overslaan zolang de aanwezigheidssensor uit is, en verwarmen zodra iemand thuiskomt. Als meerdere regels hetzelfde blok overslaan, moet elk het toestaan, en het blok start wanneer geen enkele meer geldt.",
+  "action.extra.fan_mode": "Ventilator",
+  "action.extra.swing_mode": "Verticaal zwaaien",
+  "action.extra.swing_horizontal_mode": "Horizontaal zwaaien",
 };

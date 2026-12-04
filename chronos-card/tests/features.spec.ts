@@ -459,3 +459,16 @@ test("settings expose the climate fan mode colors, defaulting to the eco and sle
   await expect(pickers.nth(0)).toHaveValue("#10b981");
   await expect(pickers.nth(1)).toHaveValue("#6366f1");
 });
+
+test("a thermostat block offers the fan and swing values of its own entity (issue #40)", async ({ page }) => {
+  await mount(page, "editor");
+  await page.evaluate(() => (window as any).__card.selectSchedule("s3", "editor"));
+  const fan = page.locator('chronos-editor select[data-extra="fan_mode"]');
+  await expect(fan.locator("option")).toHaveText(["—", "auto", "low", "middle", "high"]);
+  await fan.selectOption("auto");
+  await page.locator('chronos-editor select[data-extra="swing_mode"]').selectOption("on");
+  expect(await page.evaluate(() => (window as any).__card._schedules.find((s) => s.id === "s3").blocks[0].action.extras))
+    .toEqual({ fan_mode: "auto", swing_mode: "on" });
+  // The entity has no horizontal swing: no row for it.
+  await expect(page.locator('chronos-editor select[data-extra="swing_horizontal_mode"]')).toHaveCount(0);
+});

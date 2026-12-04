@@ -68,6 +68,16 @@ ACTIONS_BY_TYPE = {
                     "key": "hvac_mode", "type": "enum", "label": "HVAC mode",
                     "options": ["heat", "cool", "heat_cool", "auto", "dry", "fan_only"],
                 },
+                # Sent right after the temperature, in their own calls (issue
+                # #40): one block sets an air conditioner the way its own app
+                # does. Options come from the entity, since every brand names
+                # its fan speeds and swing positions differently.
+                {"key": "fan_mode", "type": "enum", "label": "Fan mode", "options_attr": "fan_modes"},
+                {"key": "swing_mode", "type": "enum", "label": "Vertical swing", "options_attr": "swing_modes"},
+                {
+                    "key": "swing_horizontal_mode", "type": "enum", "label": "Horizontal swing",
+                    "options_attr": "swing_horizontal_modes",
+                },
             ],
         },
         {
@@ -491,3 +501,11 @@ SIGNAL_SCHEDULES_CHANGED = f"{DOMAIN}_schedules_changed"
 MODES = ("home", "away", "holiday")
 # Upper bound on user-defined modes: the overview selector must stay usable.
 MAX_MODES = 8
+
+# Climate settings a set_temperature block can carry besides hvac_mode, and
+# the service that applies each one, in the order they are sent (issue #40).
+CLIMATE_FOLLOWUPS = (
+    ("fan_mode", "set_fan_mode"),
+    ("swing_mode", "set_swing_mode"),
+    ("swing_horizontal_mode", "set_swing_horizontal_mode"),
+)
