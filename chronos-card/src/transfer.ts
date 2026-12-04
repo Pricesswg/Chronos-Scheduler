@@ -127,6 +127,11 @@ export function importSchedule(json: string, devices: ChronosDevice[]): ImportRe
     ...(["linear", "radial", "list"].includes(raw.timeline_variant)
       ? { timeline_variant: raw.timeline_variant }
       : {}),
+    // The safety off and the group travel with the schedule, as on duplicate.
+    ...(typeof raw.group === "string" && raw.group.trim() ? { group: raw.group.trim() } : {}),
+    ...(typeof raw.manual_off_min === "number" && raw.manual_off_min > 0 && raw.manual_off_min <= 1440
+      ? { manual_off_min: raw.manual_off_min }
+      : {}),
   };
   const rules: WeatherRule[] = Array.isArray(raw.weather_rules)
     ? raw.weather_rules.filter((r: any) => r && typeof r === "object" && r.effect)

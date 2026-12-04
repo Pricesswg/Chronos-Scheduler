@@ -520,3 +520,19 @@ test("Live and Week follow the backend's gate: pause, and the yearly range", asy
   await expect(grid.filter({ hasText: S1 })).toHaveCount(7);
   await expect(grid.filter({ hasText: S3 })).toHaveCount(0);
 });
+
+test("an imported schedule keeps its safety off and its group", async ({ page }) => {
+  await mount(page, "wizard");
+  const sent = await page.evaluate(async () => {
+    const wiz = document.querySelector("chronos-card")!.shadowRoot!.querySelector("chronos-wizard") as any;
+    wiz._importText = JSON.stringify({
+      chronos_export: 1,
+      schedule: { name: "Pompa", device_type: "plug", days: [1, 1, 1, 1, 1, 1, 1], group: "Giardino", manual_off_min: 30,
+        blocks: [{ start: 6, end: 7, action: { id: "turn_on" } }] },
+      devices: [{ entity_id: "switch.valvola_giardino_1" }],
+    });
+    await wiz._doImport();
+    return (window as any).__wsLog.filter((m) => m.type === "chronos/schedules/save").pop().schedule;
+  });
+  expect(sent).toMatchObject({ name: "Pompa", group: "Giardino", manual_off_min: 30, enabled: false, device_ids: ["d1"] });
+});
