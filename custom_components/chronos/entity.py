@@ -13,6 +13,7 @@ from collections.abc import Callable
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import DeviceInfo, Entity
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -102,9 +103,14 @@ async def async_setup_schedule_platform(
             async_add_entities(entities[sid] for sid in added)
         for sid in removed:
             ent = entities.pop(sid)
-            # Drop the entity and purge its registry entry so a deleted
-            # schedule leaves no ghost behind.
-            hass.async_create_task(ent.async_remove(force_remove=True))
+            # Purge the registry entry too: Entity.async_remove only drops the
+            # state, leaving a "not provided" ghost and an _2 suffix on reuse.
+            # Removing the registry entry also removes the entity itself.
+            registry = er.async_get(hass)
+            if ent.entity_id and registry.async_get(ent.entity_id):
+                registry.async_remove(ent.entity_id)
+            else:
+                hass.async_create_task(ent.async_remove(force_remove=True))
 
     _reconcile()
     entry.async_on_unload(
