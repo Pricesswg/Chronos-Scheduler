@@ -11,6 +11,13 @@ import type { ChronosCard } from "../chronos-card";
  * Useful for debugging "why didn't this fire" or "did the SOC rule
  * trigger last night". Backed by an append-only ring buffer the scheduler
  * fills on every dispatch. */
+/** yyyy-mm-ddThh:mm in the browser's zone, the form a datetime-local input
+ * holds and that `new Date(value)` reads back. toISOString() would give UTC
+ * wall time and cut the range short by the zone offset. */
+function localInputValue(d: Date): string {
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 @customElement("chronos-history-screen")
 export class ChronosHistoryScreen extends LitElement {
   static styles = chronosStyles;
@@ -31,10 +38,10 @@ export class ChronosHistoryScreen extends LitElement {
   private _defaultFromIso(): string {
     const d = new Date();
     d.setDate(d.getDate() - 7);
-    return d.toISOString().slice(0, 16); // yyyy-mm-ddThh:mm
+    return localInputValue(d);
   }
   private _defaultToIso(): string {
-    return new Date().toISOString().slice(0, 16);
+    return localInputValue(new Date());
   }
 
   connectedCallback() {

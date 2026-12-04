@@ -486,3 +486,15 @@ test("switching a schedule on or off keeps the editor's unsaved edits dirty", as
   expect(dirty.was).not.toBe(5);
   expect(dirty).toMatchObject({ dirty: true, kept: true });
 });
+
+test.describe("history range", () => {
+  test.use({ timezoneId: "Asia/Tokyo" });
+
+  test("the default range ends now on the device's clock, not in UTC", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-10-20T02:00:00Z")); // 11:00 in Tokyo
+    await mount(page, "history");
+    const inputs = page.locator('chronos-history-screen input[type="datetime-local"]');
+    await expect(inputs.nth(1)).toHaveValue("2026-10-20T11:00");
+    await expect(inputs.nth(0)).toHaveValue("2026-10-13T11:00");
+  });
+});
