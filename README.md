@@ -179,6 +179,41 @@ Best with the display screens: `live`, `week`, `overview`, `history`. Drop sever
 
 All schedule, device and weather-rule data is persisted by the integration via WebSocket API — the card config only controls presentation.
 
+### Theming
+
+Chronos follows your Home Assistant theme out of the box. To restyle it on its own (to match a Bubble Card or glass dashboard, say), set any of these custom properties in your theme or with card_mod. Each one falls back to the Home Assistant token in the second column, then to Chronos's own value.
+
+| Property | Falls back to | Used for |
+|---|---|---|
+| `--chronos-accent` | `--primary-color` | Primary buttons, toggles, the active tab, selection |
+| `--chronos-on-accent` | `--text-primary-color` | Text on accent backgrounds |
+| `--chronos-active` | `--success-color` | "Running now": live dot, active chips, glow on the block in progress |
+| `--chronos-warning` | `--warning-color` | Paused, warnings |
+| `--chronos-danger` | `--error-color` | Errors, conflicts, the "now" marker |
+| `--chronos-info` | `--info-color` | Rain, informational accents |
+| `--chronos-background` | `--ha-card-background`, `--card-background-color` | The app shell behind the cards |
+| `--chronos-surface` | `--ha-card-background`, `--card-background-color` | Cards, KPIs, inputs |
+| `--chronos-surface-soft` | `--secondary-background-color` | Sidebar, hover states |
+| `--chronos-surface-sunken` | `--primary-background-color` | Timeline tracks, chips, wells |
+| `--chronos-divider` | `--divider-color` | Lines and control borders |
+| `--chronos-text` | `--primary-text-color` | Text |
+| `--chronos-text-secondary` | `--secondary-text-color` | Secondary text |
+| `--chronos-text-muted` | `--disabled-text-color` | Hints, labels |
+| `--chronos-card-border` | `--ha-card-border-width` + `--ha-card-border-color` | Card border (a full `border` value, `none` allowed) |
+| `--chronos-card-radius` | `--ha-card-border-radius` | Card corner radius |
+| `--chronos-card-shadow` | `--ha-card-box-shadow` | Card shadow |
+
+A glass look on a dashboard with a background image, for example:
+
+```yaml
+chronos-background: transparent
+chronos-surface: rgba(40, 42, 54, 0.45)
+chronos-card-border: 1px solid rgba(255, 255, 255, 0.08)
+chronos-card-shadow: 0 6px 18px rgba(0, 0, 0, 0.28)
+```
+
+Cards rise in with a short stagger, controls shrink slightly when pressed, and the block running now glows. All motion is off when the device asks for reduced motion.
+
 ## Schedule status card
 
 A second, non-interactive card type, `custom:chronos-schedule-card`, shows a compact status recap of a single schedule, ideal for pinning to a dashboard:

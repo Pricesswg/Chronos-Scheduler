@@ -135,7 +135,7 @@ export class ChronosEditor extends LitElement {
         <div class="row" style="gap:6px">
           ${all.map((m) => html`
             <button class="chip" data-mode="${m}" data-active="${active.includes(m)}"
-              style="cursor:pointer;${active.includes(m) ? "background:var(--accent);color:white;border-color:transparent" : ""}"
+              style="cursor:pointer;${active.includes(m) ? "background:var(--accent);color:var(--on-accent);border-color:transparent" : ""}"
               @click=${() => toggle(m)}>${this.card.modeName(m)}</button>
           `)}
         </div>

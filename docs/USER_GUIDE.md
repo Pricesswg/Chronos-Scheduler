@@ -115,6 +115,8 @@ You can see:
 | Schedule cards | Compact previews of each schedule |
 | Status badges | Whether a schedule is active, disabled or affected by rules |
 
+On each schedule card the block running right now glows softly, and the red "now" marker pulses. A block too narrow for its text (common on a phone) shows only its start time, or nothing; hover it for a tooltip, or tap it to read its action and its start and end times under the bar. Tap it again to close the caption.
+
 From this section you can:
 
 - Create a new schedule.
@@ -218,6 +220,8 @@ Use it when you want to:
 - Understand the full day at a glance.
 
 Blocks cannot overlap. Dragging a block (or one of its edges) over a neighbour trims the neighbour to the new limit: a block that ends up fully covered is removed, one covered in the middle is split in two, and leftovers shorter than 15 minutes are dropped. The trimming is only committed when you release: while the pointer is down you can swing back and the neighbour is restored. The same rules apply on the radial view.
+
+A block shows its action and start time while it is wide enough for them; a narrower one drops the action first, then the time. Hover a block for both its times, or select it to see them in the block panel.
 
 The thin strip at the top of the linear timeline is today's hourly weather forecast from your configured weather entity, aligned with the hour axis (past hours are empty). Hover a cell to see the hour and the condition.
 

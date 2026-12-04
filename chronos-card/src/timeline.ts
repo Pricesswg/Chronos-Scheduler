@@ -107,6 +107,9 @@ export class ChronosTimeline extends LitElement {
    * end action on birth; existing blocks are never touched. */
   @property({ type: String }) defaultTrigger: "start" | "both" = "start";
 
+  /** Index of the block whose caption is open under a read-only bar. */
+  @state() private _peek = -1;
+
   @state() private _drag: {
     /** Index of the dragged block INSIDE the snapshot (stable for the whole
      * drag). Live indexes in this.blocks are useless mid-drag: the parent
@@ -241,18 +244,27 @@ export class ChronosTimeline extends LitElement {
         ${this.blocks.map((b, i) => {
           const rs = resolveBlockTime(b, "start");
           const re = resolveBlockTime(b, "end");
+          const label = actionLabel(this.deviceType, b.action);
           return html`
           <div
             class="tl-block"
             data-selected="${this.selectedIdx === i}"
             data-ruled="${this._isRuled(i) ? "1" : "0"}"
+            data-current="${this.now !== null && rs <= this.now && this.now < re ? "1" : "0"}"
+            title="${label} · ${fmtHour(rs)} → ${fmtHour(re)}"
             style="left:${pct(rs)}%;width:${pct(re - rs)}%;background:${actionColor(this.deviceType, b.action)}"
             @pointerdown=${(e: PointerEvent) => this._onBlockDown(e, i, "move")}
-            @click=${(e: MouseEvent) => { e.stopPropagation(); this._fireSelect(i); }}
+            @click=${(e: MouseEvent) => {
+              e.stopPropagation();
+              // Read-only bars have no detail panel: a tap shows the block's
+              // text under the bar instead, since a narrow block hides it.
+              if (!this.interactive) this._peek = this._peek === i ? -1 : i;
+              this._fireSelect(i);
+            }}
           >
             ${this.interactive ? html`<div class="tl-block__handle tl-block__handle--l" @pointerdown=${(e: PointerEvent) => this._onBlockDown(e, i, "l")}></div>` : nothing}
-            <span class="truncate">${actionLabel(this.deviceType, b.action)}</span>
-            ${this.height !== "mini" ? html`<span class="mono" style="font-size:10px;opacity:0.85">${fmtHour(rs)}</span>` : nothing}
+            <span class="tl-block__lbl truncate">${label}</span>
+            ${this.height !== "mini" ? html`<span class="tl-block__time mono" style="font-size:10px;opacity:0.85">${fmtHour(rs)}</span>` : nothing}
             ${this.interactive ? html`<div class="tl-block__handle tl-block__handle--r" @pointerdown=${(e: PointerEvent) => this._onBlockDown(e, i, "r")}></div>` : nothing}
           </div>
           `;
@@ -262,7 +274,22 @@ export class ChronosTimeline extends LitElement {
         ${this._renderLinearGhost(pct)}
         ${this.now !== null ? html`<div class="tl-now" style="left:${pct(this.now)}%"></div>` : nothing}
       </div>
+      ${this._renderPeek()}
       ${this._renderReferenceStrip(pct)}
+    `;
+  }
+
+  /** Caption under a read-only bar for the block last tapped: on a touch
+   * screen there is no tooltip, and the block may be too narrow for text. */
+  private _renderPeek() {
+    const b = this.interactive ? undefined : this.blocks[this._peek];
+    if (!b) return nothing;
+    return html`
+      <div class="tl-peek" data-role="peek">
+        <span class="tl-peek__dot" style="background:${actionColor(this.deviceType, b.action)}"></span>
+        <strong>${actionLabel(this.deviceType, b.action)}</strong>
+        <span class="mono">${fmtHour(resolveBlockTime(b, "start"))} → ${fmtHour(resolveBlockTime(b, "end"))}</span>
+      </div>
     `;
   }
 

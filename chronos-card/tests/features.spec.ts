@@ -624,3 +624,34 @@ test("the weather map keeps its overlay across a view switch", async ({ page }) 
   await page.evaluate(() => { const m = document.querySelector("#wm")!; m.remove(); document.body.append(m); });
   expect(await hasOverlay()).toEqual(before);
 });
+
+test("on a phone the overview keeps its KPIs on one row, titles itself once, and a tap reads a narrow block", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await mount(page, "overview");
+  await page.setViewportSize({ width: 400, height: 860 });
+  const kpis = page.locator("chronos-overview .kpi");
+  await expect(kpis).toHaveCount(3);
+  const tops = await kpis.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  expect(new Set(tops).size, `KPI tops ${tops}`).toBe(1);
+  await expect(page.locator("chronos-overview").getByText("Panoramica", { exact: true })).toHaveCount(1);
+  // Reduced motion: no entrance, no pulse.
+  expect(await kpis.first().evaluate((e) => getComputedStyle(e).animationName)).toBe("none");
+
+  // S1's half-hour block is a sliver at this width: its text drops out, a tap shows it under the bar.
+  const block = card(page, S1).locator(".tl-block").first();
+  await expect(block.locator(".tl-block__lbl")).toBeHidden();
+  await expect(block.locator(".tl-block__time")).toBeHidden();
+  await block.click();
+  await expect(card(page, S1).locator('[data-role="peek"]')).toContainText("06:00 → 06:30");
+  await expect(page.locator("chronos-editor")).toHaveCount(0);
+  await block.click();
+  await expect(card(page, S1).locator('[data-role="peek"]')).toHaveCount(0);
+});
+
+test("cards enter with the staggered rise when motion is allowed", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await mount(page, "overview");
+  const anim = await page.locator("chronos-overview .sched-card").evaluateAll((els) =>
+    els.slice(0, 2).map((e) => [getComputedStyle(e).animationName, getComputedStyle(e).animationDelay]));
+  expect(anim).toEqual([["chronos-in", "0.135s"], ["chronos-in", "0.18s"]]);
+});

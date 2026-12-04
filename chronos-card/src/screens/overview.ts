@@ -28,6 +28,9 @@ export class ChronosOverview extends LitElement {
     const groups = groupSchedules(schedules, groupBy);
     // One bucket carries no information: render flat, as before groups existed.
     const headers = groups.length > 1;
+    // Entrance stagger across all groups, after the three KPIs. Capped, so
+    // the last of forty cards does not wait two seconds to appear.
+    let n = 3;
 
     return html`
       <div class="col" style="gap:22px">
@@ -36,18 +39,18 @@ export class ChronosOverview extends LitElement {
           <p class="page-sub">${t("overview.subtitle", { n: active, tot: total })}</p>
         </div>
 
-        <div class="grid-3">
-          <div class="kpi">
+        <div class="kpi-row">
+          <div class="kpi" style="--i:0">
             <div class="kpi__label">${t("overview.kpi.active")}</div>
-            <div class="kpi__value">${active}<span class="text-mute" style="font-size:16px;margin-left:6px">/${total}</span></div>
+            <div class="kpi__value">${active}<span class="text-mute" style="font-size:.6em;margin-left:4px">/${total}</span></div>
             <div class="kpi__delta">${devices.length} ${t("overview.kpi.devices").toLowerCase()}</div>
           </div>
-          <div class="kpi">
+          <div class="kpi" style="--i:1">
             <div class="kpi__label">${t("overview.kpi.weather_rules")}</div>
             <div class="kpi__value">${weatherRules}</div>
             <div class="kpi__delta">${t("device.state.live")}</div>
           </div>
-          <div class="kpi">
+          <div class="kpi" style="--i:2">
             <div class="kpi__label">${t("overview.kpi.now")}</div>
             <div class="kpi__value">${fmtHour(this.nowHour)}</div>
             <div class="kpi__delta">${t("device.state.live")}</div>
@@ -55,10 +58,6 @@ export class ChronosOverview extends LitElement {
         </div>
 
         <div class="sp-between">
-          <div class="row">
-            <h2 style="margin:0;font-size:16px;font-weight:600;letter-spacing:-0.01em">${t("nav.overview")}</h2>
-            <span class="tag mono">${total}</span>
-          </div>
           <div class="row" style="flex-wrap:wrap;gap:8px">
             <div class="segmented" data-role="mode" title="${t("mode.hint")}">
               ${this.card.modes().map((m) => html`
@@ -93,7 +92,7 @@ export class ChronosOverview extends LitElement {
                   <span class="group-head__name">${g.label}</span>
                   <span class="tag mono">${g.items.filter((s) => s.enabled).length}/${g.items.length}</span>
                 </button>` : nothing}
-              ${collapsed ? nothing : html`<div class="grid-auto">${g.items.map((s) => this._renderCard(s, devices, !(headers && groupBy === "group")))}</div>`}
+              ${collapsed ? nothing : html`<div class="grid-auto">${g.items.map((s) => this._renderCard(s, devices, !(headers && groupBy === "group"), Math.min(n++, 12)))}</div>`}
             </div>
           `;
         })}
@@ -116,14 +115,14 @@ export class ChronosOverview extends LitElement {
     return html`<span class="chip chip--group" data-role="group-tag" style="${style}">${icon("hash", 11)} ${group.trim()}</span>`;
   }
 
-  private _renderCard(s: Schedule, devices: ChronosDevice[], showGroupTag = true) {
+  private _renderCard(s: Schedule, devices: ChronosDevice[], showGroupTag: boolean, stagger: number) {
     const devs = (s.device_ids || []).map((id) => devices.find((d) => d.id === id)).filter(Boolean);
     const activeRules = this.card.rulesForSchedule(s.id).filter((r) => r.active).length;
     const conflicts = this.card.deviceConflictWarnings(s);
     const paused = s.enabled && this.card.isPaused(s);
     const idle = s.enabled && !this.card.scheduleRunsInMode(s);
     return html`
-      <div class="sched-card" data-selected="${s.id === this.card._selectedId}"
+      <div class="sched-card" data-selected="${s.id === this.card._selectedId}" style="--i:${stagger}"
         @click=${() => this.card.selectSchedule(s.id, "editor")}>
         <div class="sched-card__header">
           <div style="flex:1;min-width:0">

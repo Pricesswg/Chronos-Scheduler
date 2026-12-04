@@ -3,11 +3,10 @@ import { css } from "lit";
 // Token vars + host-level layout. Applied ONLY to the chronos-card root.
 // Custom properties cascade through shadow DOM, so children
 // inherit them without having to redefine :host in their own styles.
-// Hybrid theme: chrome variables (background, text, border, surface) come from
-// Home Assistant theme tokens with our oklch values as fallback. This way the
-// card automatically follows whatever theme the user has installed (default,
-// dark, custom HACS themes), and we keep our distinctive accent palette for
-// brand recognition.
+// Theme chain, first match wins: a public --chronos-* property (set by the
+// user's theme or card_mod, documented in the README), then the matching
+// Home Assistant theme token, then our oklch value. The card follows any
+// installed theme by default and can be restyled without forking the bundle.
 export const chronosTokens = css`
   :host {
     display: block;
@@ -28,34 +27,42 @@ export const chronosTokens = css`
     --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 
-    /* Chrome — follow HA theme. Layered cascade for max compatibility:
-     *   --ha-card-background → --card-background-color → --primary-background-color
-     * so themes that only define one of those still work. Our oklch values are
-     * the final fallback for installations without theme tokens. */
-    --bg: var(--ha-card-background, var(--card-background-color, var(--primary-background-color, oklch(0.985 0.004 85))));
-    --bg-soft: var(--secondary-background-color, var(--primary-background-color, oklch(0.965 0.005 85)));
-    --bg-sunken: var(--primary-background-color, var(--secondary-background-color, oklch(0.945 0.006 85)));
-    --surface: var(--ha-card-background, var(--card-background-color, #ffffff));
-    --border: var(--divider-color, oklch(0.90 0.006 85));
-    --border-soft: var(--divider-color, oklch(0.93 0.005 85));
-    --text: var(--primary-text-color, oklch(0.22 0.012 85));
-    --text-soft: var(--secondary-text-color, oklch(0.42 0.012 85));
-    --text-muted: var(--disabled-text-color, var(--secondary-text-color, oklch(0.60 0.010 85)));
+    /* Chrome. --ha-card-background → --card-background-color →
+     * --primary-background-color, so themes that only define one of those
+     * still work. --bg is the app shell, --surface the cards inside it: a
+     * glass theme sets the first transparent and the second translucent. */
+    --bg: var(--chronos-background, var(--ha-card-background, var(--card-background-color, var(--primary-background-color, oklch(0.985 0.004 85)))));
+    --bg-soft: var(--chronos-surface-soft, var(--secondary-background-color, var(--primary-background-color, oklch(0.965 0.005 85))));
+    --bg-sunken: var(--chronos-surface-sunken, var(--primary-background-color, var(--secondary-background-color, oklch(0.945 0.006 85))));
+    --surface: var(--chronos-surface, var(--ha-card-background, var(--card-background-color, #ffffff)));
+    --border: var(--chronos-divider, var(--divider-color, oklch(0.90 0.006 85)));
+    --border-soft: var(--chronos-divider, var(--divider-color, oklch(0.93 0.005 85)));
+    --text: var(--chronos-text, var(--primary-text-color, oklch(0.22 0.012 85)));
+    --text-soft: var(--chronos-text-secondary, var(--secondary-text-color, oklch(0.42 0.012 85)));
+    --text-muted: var(--chronos-text-muted, var(--disabled-text-color, var(--secondary-text-color, oklch(0.60 0.010 85))));
 
-    /* Accent — Chronos identity. Stay our oklch (with HA accent as soft override
-     * for users who want their theme accent to influence Chronos too). */
-    --accent: var(--accent-color, oklch(0.55 0.15 265));
-    --accent-soft: oklch(0.93 0.04 265);
-    --accent-ink: oklch(0.35 0.15 265);
+    /* Card chrome, mirroring ha-card's own tokens so a theme that styles
+     * Lovelace cards styles ours the same way. */
+    --card-border: var(--chronos-card-border, var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--border)));
+    --card-shadow: var(--chronos-card-shadow, var(--ha-card-box-shadow, 0 1px 2px rgba(0, 0, 0, 0.06)));
+
+    /* Accent: the theme's primary color. Soft and ink are mixed from it
+     * instead of fixed tints, so they read on light, dark and glass
+     * surfaces alike (ink leans toward the text color of the theme). */
+    --accent: var(--chronos-accent, var(--primary-color, oklch(0.55 0.15 265)));
+    --on-accent: var(--chronos-on-accent, var(--text-primary-color, #ffffff));
+    --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
+    --accent-ink: color-mix(in srgb, var(--accent) 60%, var(--text));
     --weather: oklch(0.72 0.15 65);
-    --weather-soft: oklch(0.95 0.04 65);
-    --weather-ink: oklch(0.48 0.15 65);
+    --weather-soft: color-mix(in srgb, var(--weather) 18%, var(--surface));
+    --weather-ink: color-mix(in srgb, var(--weather) 55%, var(--text));
 
-    /* Semantic — keep ours for consistency */
-    --ok: var(--success-color, oklch(0.65 0.14 155));
-    --warn: var(--warning-color, oklch(0.72 0.15 65));
-    --danger: var(--error-color, oklch(0.60 0.18 25));
-    --info: var(--info-color, oklch(0.60 0.13 230));
+    /* Semantic. --ok doubles as the "running now" color (live dot, the
+     * glow on the block in progress), hence its public name. */
+    --ok: var(--chronos-active, var(--success-color, oklch(0.65 0.14 155)));
+    --warn: var(--chronos-warning, var(--warning-color, oklch(0.72 0.15 65)));
+    --danger: var(--chronos-danger, var(--error-color, oklch(0.60 0.18 25)));
+    --info: var(--chronos-info, var(--info-color, oklch(0.60 0.13 230)));
 
     /* Block kind colors — Chronos identity, never change */
     --mode-eco: oklch(0.70 0.12 155);
@@ -66,7 +73,7 @@ export const chronosTokens = css`
 
     --r-sm: 6px;
     --r-md: 10px;
-    --r-lg: 16px;
+    --r-lg: var(--chronos-card-radius, var(--ha-card-border-radius, 16px));
     --r-xl: 22px;
     --r-pill: 999px;
 
@@ -75,7 +82,8 @@ export const chronosTokens = css`
     --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.10), 0 2px 4px rgba(0, 0, 0, 0.06);
     --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.08);
 
-    --block-edge: var(--primary-text-color, #000);
+    --block-edge: var(--text);
+    --ease-out: cubic-bezier(.2, .8, .2, 1);
 
     --density-pad: 16px;
     --density-gap: 16px;
@@ -116,7 +124,7 @@ export const chronosStyles = css`
     background: var(--bg);
     border-radius: var(--r-lg);
     overflow: hidden;
-    border: 1px solid var(--border);
+    border: var(--card-border);
     position: relative;
     /* Establish a fresh stacking context so position:sticky / absolute /
      * z-index children (sidebar, topbar, drawers) can't escape the card
@@ -300,7 +308,7 @@ export const chronosStyles = css`
     background: transparent; color: var(--text-soft);
     font-family: inherit; font-size: 12.5px; font-weight: 600;
     cursor: pointer; white-space: nowrap;
-    transition: background 120ms, color 120ms;
+    transition: background 160ms, color 160ms, border-color 160ms, transform 160ms var(--ease-out);
   }
   .nav-ic:hover { background: var(--bg-sunken); color: var(--text); }
   .nav-ic svg { width: 17px; height: 17px; flex: none; }
@@ -308,7 +316,7 @@ export const chronosStyles = css`
   .nav-ic[data-active="true"] {
     background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink);
   }
-  .nav-ic[data-active="true"] .nav-ic__lbl { display: inline; }
+  .nav-ic[data-active="true"] .nav-ic__lbl { display: inline; animation: chronos-fade .25s ease-out; }
   .nav-ic--accent { color: var(--accent); }
   @media (max-width: 560px) {
     .topnav__name { display: none; }
@@ -319,9 +327,9 @@ export const chronosStyles = css`
 
   /* Card */
   .card {
-    background: var(--surface); border: 1px solid var(--border);
+    background: var(--surface); border: var(--card-border);
     border-radius: var(--r-lg); padding: var(--density-pad);
-    box-shadow: var(--shadow-xs);
+    box-shadow: var(--card-shadow);
     /* Same reason as the forecast row: as a flex item inside .col, the
      * default min-width auto equals min-content and can blow the card out
      * of the parent width when its inner content (a long horizontal strip,
@@ -341,11 +349,10 @@ export const chronosStyles = css`
     padding: 8px 14px; border-radius: var(--r-md);
     border: 1px solid var(--border); background: var(--surface);
     font-size: 13px; font-weight: 500; color: var(--text);
-    transition: background 120ms, border-color 120ms, transform 60ms;
+    transition: background 120ms, border-color 120ms, transform 160ms var(--ease-out);
   }
   .btn:hover { background: var(--bg-soft); }
-  .btn:active { transform: translateY(1px); }
-  .btn--primary { background: var(--accent); color: white; border-color: transparent; box-shadow: var(--shadow-sm); }
+  .btn--primary { background: var(--accent); color: var(--on-accent); border-color: transparent; box-shadow: var(--shadow-sm); }
   .btn--primary:hover { background: color-mix(in srgb, var(--accent) 90%, black); }
   .btn--ghost { border-color: transparent; background: transparent; color: var(--text-soft); }
   .btn--ghost:hover { background: var(--bg-sunken); color: var(--text); }
@@ -353,7 +360,7 @@ export const chronosStyles = css`
    * in use, the current mode) looked exactly like one that works. */
   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
   .btn:disabled:hover { background: transparent; color: inherit; }
-  .btn--primary:disabled:hover { background: var(--accent); color: white; }
+  .btn--primary:disabled:hover { background: var(--accent); color: var(--on-accent); }
   .btn--sm { padding: 5px 10px; font-size: 12px; }
   .btn--icon { padding: 8px; }
   .btn svg { width: 16px; height: 16px; }
@@ -382,15 +389,18 @@ export const chronosStyles = css`
   .switch input { display: none; }
   .switch__track {
     position: absolute; inset: 0; background: var(--border); border-radius: 999px;
-    transition: background 150ms;
+    transition: background 220ms ease, box-shadow 220ms ease;
   }
   .switch__thumb {
     position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
     background: white; border-radius: 50%;
-    transition: transform 180ms cubic-bezier(.2,.8,.2,1);
+    transition: transform 260ms var(--ease-out);
     box-shadow: 0 1px 3px rgba(0,0,0,0.2);
   }
-  .switch input:checked ~ .switch__track { background: var(--accent); }
+  .switch input:checked ~ .switch__track {
+    background: var(--accent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
   .switch input:checked ~ .switch__thumb { transform: translateX(16px); }
 
   /* Input */
@@ -421,7 +431,7 @@ export const chronosStyles = css`
   .segmented button {
     padding: 6px 12px; border-radius: 7px; color: var(--text-soft);
     font-size: 12.5px; font-weight: 500;
-    transition: background 120ms, color 120ms;
+    transition: background 200ms ease, color 200ms ease, box-shadow 200ms ease, transform 160ms var(--ease-out);
   }
   .segmented button[data-active="true"] {
     background: var(--surface); color: var(--text); box-shadow: var(--shadow-xs);
@@ -466,8 +476,28 @@ export const chronosStyles = css`
      * that, so our pointermove drag handlers can actually receive the events
      * and the user can move blocks on phones / tablets. */
     touch-action: none;
+    /* The block is its own size container so its text can drop out by its
+     * real width: on a phone a two-hour block is ~30px and a clipped "s…08:0"
+     * is worse than nothing. The full text is in the tooltip and, on the
+     * read-only bars, in the caption a tap opens (.tl-peek). */
+    container-type: inline-size;
   }
+  @container (max-width: 8.5em) { .tl-block__lbl { display: none; } }
+  @container (max-width: 4.8em) { .tl-block__time { display: none; } }
   .tl-block:hover { filter: brightness(1.05); box-shadow: 0 2px 8px rgba(0,0,0,0.18); }
+  /* The block running right now breathes in the "active" color. A filter,
+   * not box-shadow: the weather-rule glow owns box-shadow, and an animated
+   * box-shadow would replace it. */
+  .tl-block[data-current="1"] { animation: chronos-glow 2.4s ease-in-out infinite; }
+  @keyframes chronos-glow {
+    0%, 100% { filter: drop-shadow(0 0 1px color-mix(in srgb, var(--ok) 40%, transparent)); }
+    50% { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--ok) 90%, transparent)); }
+  }
+  .tl-peek {
+    display: flex; align-items: center; gap: 6px; margin-top: 6px;
+    font-size: 11.5px; color: var(--text-soft); animation: chronos-fade .2s ease-out;
+  }
+  .tl-peek__dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
   .tl-block[data-selected="true"] { outline: 2px solid var(--accent); outline-offset: 2px; z-index: 2; }
   /* A block an active weather rule points at: amber glow AND a dot in the
    * corner. Both on purpose: the glow reads at a glance on a wide block,
@@ -556,6 +586,11 @@ export const chronosStyles = css`
     content: ""; position: absolute; top: -4px; left: -4px;
     width: 10px; height: 10px; background: var(--danger); border-radius: 50%;
     border: 2px solid var(--bg);
+    animation: chronos-pulse 2.4s ease-out infinite;
+  }
+  @keyframes chronos-pulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 55%, transparent); }
+    70%, 100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--danger) 0%, transparent); }
   }
 
   .tl-weather { position: absolute; top: 0; left: 0; right: 0; height: 6px; }
@@ -597,13 +632,14 @@ export const chronosStyles = css`
 
   /* Schedule card */
   .sched-card {
-    background: var(--surface); border: 1px solid var(--border);
+    background: var(--surface); border: var(--card-border);
     border-radius: var(--r-lg); padding: 18px;
+    box-shadow: var(--card-shadow);
     display: flex; flex-direction: column; gap: 14px;
-    transition: border-color 120ms, transform 120ms, box-shadow 120ms;
+    transition: border-color 160ms, transform 160ms var(--ease-out), box-shadow 160ms;
     cursor: pointer;
   }
-  .sched-card:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); box-shadow: var(--shadow-sm); }
+  .sched-card:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
   .sched-card[data-selected="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
   .sched-card__header { display: flex; align-items: center; gap: 12px; }
   .sched-card__title { font-size: 15.5px; font-weight: 600; letter-spacing: -0.01em; margin: 0; flex: 1; }
@@ -675,7 +711,7 @@ export const chronosStyles = css`
   /* Live screen: weather hero with source switcher */
   .lv-hero {
     position: relative; overflow: hidden; padding: 18px;
-    border-radius: var(--r-lg); border: 1px solid var(--border);
+    border-radius: var(--r-lg); border: var(--card-border); box-shadow: var(--card-shadow);
     background:
       radial-gradient(120% 140% at 85% -20%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 55%),
       radial-gradient(90% 120% at 10% 120%, color-mix(in srgb, var(--info) 15%, transparent), transparent 60%),
@@ -815,7 +851,16 @@ export const chronosStyles = css`
   .lv-detail span { display: inline-flex; align-items: center; gap: 5px; }
 
   /* KPI */
-  .kpi { padding: 16px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border); }
+  .kpi {
+    padding: 16px; border-radius: var(--r-lg); background: var(--surface);
+    border: var(--card-border); box-shadow: var(--card-shadow);
+    /* A label wider than a phone-width third (a long word at a large font)
+     * breaks instead of pushing the row out of the card. */
+    min-width: 0; overflow-wrap: anywhere;
+  }
+  /* Three KPIs stay on one row at every width: stacked full-width on a
+   * phone they filled half the screen with three numbers. */
+  .kpi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--density-gap); }
   .kpi__label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-weight: 600; }
   .kpi__value { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; font-family: var(--font-mono); margin-top: 6px; }
   .kpi__delta { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
@@ -849,7 +894,7 @@ export const chronosStyles = css`
     flex-shrink: 0;
   }
   .wizard-step[data-state="done"] .wizard-step__num { background: var(--ok); color: white; border-color: transparent; }
-  .wizard-step[data-state="active"] .wizard-step__num { background: var(--accent); color: white; border-color: transparent; }
+  .wizard-step[data-state="active"] .wizard-step__num { background: var(--accent); color: var(--on-accent); border-color: transparent; }
   /* Narrow viewports: collapse the step labels except for the active one
    * so all six step indicators stay visible without overflowing. */
   @media (max-width: 700px) {
@@ -863,7 +908,7 @@ export const chronosStyles = css`
     padding: 14px; border-radius: var(--r-lg); border: 1px solid var(--border);
     background: var(--surface); cursor: pointer;
     display: flex; flex-direction: column; gap: 8px;
-    transition: border-color 120ms, background 120ms; text-align: left; width: 100%;
+    transition: border-color 120ms, background 120ms, transform 160ms var(--ease-out); text-align: left; width: 100%;
   }
   .tile-pick:hover { border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); }
   .tile-pick:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -881,6 +926,36 @@ export const chronosStyles = css`
   .modal-overlay {
     position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 300;
     display: grid; place-items: center; padding: 20px;
+    /* A translucent (glass) --chronos-surface must stay readable here. */
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+
+  /* Motion. Entrance: cards and KPIs rise in, staggered by an inline --i
+   * (the index in their list); a screen fades in when its tab is opened.
+   * Fill "backwards" only: once done no transform is left behind, which
+   * would otherwise turn every card into the containing block of the
+   * position:fixed modals some screens render inside them. */
+  @keyframes chronos-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+  @keyframes chronos-fade { from { opacity: 0; } }
+  .card, .kpi, .sched-card {
+    animation: chronos-in .45s var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+  .content__inner > * { animation: chronos-fade .3s ease-out backwards; }
+  /* Press feedback. */
+  .btn:active, .nav-ic:active, .nav-item:active, .segmented button:active,
+  .tile-pick:active, .lv-src:active, .lv-hour:active { transform: scale(.965); }
+  .btn:disabled:active { transform: none; }
+  /* The schedule card only when the press is not on one of its controls or
+   * its timeline. A rule of its own: a browser without :has() drops the
+   * whole selector list, and would lose the buttons' feedback with it. */
+  .sched-card:active:not(:has(.btn:active, .switch:active, chronos-timeline:active)) { transform: scale(.965); }
+  /* Everything above, and every other transition of the card, is off for
+   * viewers who asked the system for less motion. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .btn:active, .nav-ic:active, .nav-item:active, .segmented button:active,
+    .tile-pick:active, .lv-src:active, .lv-hour:active, .sched-card:active { transform: none !important; }
   }
 
   /* Utility */
@@ -943,6 +1018,11 @@ export const chronosStyles = css`
     .weekgrid__row { grid-template-columns: 38px 1fr; gap: 6px; }
     .kpi { padding: 12px; }
     .kpi__value { font-size: 22px; }
+    .kpi-row { gap: 8px; }
+    .kpi-row .kpi { padding: 10px; }
+    .kpi-row .kpi__label { font-size: 10px; letter-spacing: 0.06em; }
+    .kpi-row .kpi__value { font-size: 20px; margin-top: 4px; }
+    .kpi-row .kpi__delta { display: none; }
     .sched-card { padding: 12px; gap: 10px; }
     .grid-auto { grid-template-columns: 1fr !important; }
     /* Hourly strip on phone: keep the horizontal scroll but make the
