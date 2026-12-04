@@ -536,3 +536,23 @@ test("an imported schedule keeps its safety off and its group", async ({ page })
   });
   expect(sent).toMatchObject({ name: "Pompa", group: "Giardino", manual_off_min: 30, enabled: false, device_ids: ["d1"] });
 });
+
+test("the standalone schedule card picks up a pause made elsewhere", async ({ page }) => {
+  await page.clock.install();
+  await mount(page, "overview");
+  await page.evaluate(async () => {
+    const el = document.createElement("chronos-schedule-card") as any;
+    el.setConfig({ type: "custom:chronos-schedule-card", schedule: "s1" });
+    el.hass = (window as any).__card.hass;
+    document.getElementById("view")!.appendChild(el);
+  });
+  const scard = page.locator("chronos-schedule-card");
+  await expect(scard).toContainText("Irrigazione mattina zona 1");
+  await expect(scard).not.toContainText("In pausa");
+  // Paused from another device: the backend changes, this card is not told.
+  await page.evaluate(() => (window as any).__card.hass.callWS({
+    type: "chronos/schedules/pause", schedule_id: "s1", until: "2099-01-01T00:00:00",
+  }));
+  await page.clock.runFor(31_000);
+  await expect(scard).toContainText("In pausa");
+});

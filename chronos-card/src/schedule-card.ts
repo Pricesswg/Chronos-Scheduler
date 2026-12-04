@@ -43,6 +43,7 @@ export class ChronosScheduleCard extends LitElement {
 
   private _refreshTimer?: number;
   private _clockTimer?: number;
+  private _forecastTimer?: number;
   private _loadingOnce = false;
   /** Resolved app language (Chronos override else HA language). Threaded
    * into Intl so relative times and month names match the UI language, not
@@ -121,14 +122,22 @@ export class ChronosScheduleCard extends LitElement {
     // Move the now-marker every minute; refresh the log (and the glow) at a
     // modest cadence so it stays current without hammering the WS API.
     this._clockTimer = window.setInterval(() => { this._tick++; }, 60_000);
-    this._refreshTimer = window.setInterval(() => { if (this.hass) void this._loadHistory(); }, 30_000);
+    // The schedule itself can change elsewhere (paused, edited, switched
+    // off by its single date ending): reload it with the log.
+    this._refreshTimer = window.setInterval(() => { if (this.hass) void this._refresh(); }, 30_000);
+    this._forecastTimer = window.setInterval(() => {
+      if (this.hass && flag(this.config?.show_weather_ribbon, false)) {
+        fetchForecast(this.hass).then((f) => { this._forecast = f; }).catch(() => {});
+      }
+    }, 30 * 60_000);
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
     if (this._clockTimer) clearInterval(this._clockTimer);
     if (this._refreshTimer) clearInterval(this._refreshTimer);
-    this._clockTimer = this._refreshTimer = undefined;
+    if (this._forecastTimer) clearInterval(this._forecastTimer);
+    this._clockTimer = this._refreshTimer = this._forecastTimer = undefined;
   }
 
   updated(changed: PropertyValues): void {
@@ -137,6 +146,19 @@ export class ChronosScheduleCard extends LitElement {
       this._applyLang();
       if (!this._loaded && !this._loadingOnce) void this._load();
     }
+  }
+
+  private async _refresh(): Promise<void> {
+    const [schedules, settings] = await Promise.all([
+      fetchSchedules(this.hass).catch(() => null),
+      fetchSettings(this.hass).catch(() => null),
+    ]);
+    if (schedules) {
+      this._schedules = schedules;
+      this._schedule = schedules.find((s) => s.id === this.config.schedule) || null;
+    }
+    if (settings) this._settings = settings;
+    await this._loadHistory();
   }
 
   private async _load(): Promise<void> {

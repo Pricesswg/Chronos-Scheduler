@@ -241,10 +241,19 @@ export class ChronosCard extends LitElement {
       }
     });
     this._resizeObserver.observe(this);
+    // A wall dashboard stays open for days: refresh the forecast so the Live
+    // strip and the timeline ribbon do not keep showing hours gone by.
+    this._forecastTimer = window.setInterval(() => {
+      if (this.hass) fetchForecast(this.hass).then((f) => { this._forecast = f; }).catch(() => {});
+    }, 30 * 60_000);
   }
+
+  private _forecastTimer?: number;
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    if (this._forecastTimer) clearInterval(this._forecastTimer);
+    this._forecastTimer = undefined;
     this._unsubFinished?.then((unsub) => unsub()).catch(() => {});
     this._unsubFinished = null;
     this._resizeObserver?.disconnect();
