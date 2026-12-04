@@ -287,7 +287,47 @@ export class ChronosCard extends LitElement {
     }, "chronos_schedule_finished").catch(() => () => {});
   }
 
+  /** HA hands the card a new `hass` on every state change in the house,
+   * several times a second. Re-render only when something Chronos shows
+   * changed: one of its entities, the language or theme, or the minute
+   * (the clock and the now-marker only move on re-render). */
+  protected shouldUpdate(changed: PropertyValues): boolean {
+    if (changed.size !== 1 || !changed.has("hass")) return true;
+    const old = changed.get("hass") as HomeAssistant | undefined;
+    const cur = this.hass;
+    if (!old || !cur) return true;
+    setHassRef(cur);
+    if (old.language !== cur.language || old.themes !== cur.themes || (old as any).locale !== (cur as any).locale) return true;
+    if (Math.floor(Date.now() / 60_000) !== this._renderedMinute) return true;
+    for (const id of this._watchedEntities()) {
+      if (old.states[id] !== cur.states[id]) return true;
+    }
+    return false;
+  }
+
+  private _renderedMinute = -1;
+  private _watchedCache: { key: unknown[]; ids: Set<string> } | null = null;
+
+  /** Entities whose state the screens display: the devices, the weather,
+   * price and mapped sensors, those named in rule conditions, sun and home. */
+  private _watchedEntities(): Set<string> {
+    const key = [this._devices, this._settings, this._rules];
+    if (this._watchedCache && this._watchedCache.key.every((k, i) => k === key[i])) return this._watchedCache.ids;
+    const ids = new Set<string>(["sun.sun", "zone.home"]);
+    for (const d of this._devices) if (d.entity_id) ids.add(d.entity_id);
+    const st = this._settings as any;
+    for (const e of [st?.weather_entity, st?.price_entity, ...Object.values(st?.weather_sensor_map || {})]) {
+      if (typeof e === "string" && e) ids.add(e);
+    }
+    for (const r of this._rules) {
+      for (const m of String((r as any).if || "").matchAll(/\b[a-z_]+\.[a-z0-9_]+\b/g)) ids.add(m[0]);
+    }
+    this._watchedCache = { key, ids };
+    return ids;
+  }
+
   updated(changed: PropertyValues) {
+    this._renderedMinute = Math.floor(Date.now() / 60_000);
     if (changed.has("hass") && this.hass) {
       setHassRef(this.hass);
       this._watchFinished();

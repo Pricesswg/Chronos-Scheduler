@@ -556,3 +556,23 @@ test("the standalone schedule card picks up a pause made elsewhere", async ({ pa
   await page.clock.runFor(31_000);
   await expect(scard).toContainText("In pausa");
 });
+
+test("an unrelated Home Assistant state change does not re-render the card", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-07-15T10:00:00Z"));
+  await mount(page, "overview");
+  const renders = await page.evaluate(async () => {
+    const c = (window as any).__card;
+    let n = 0;
+    const orig = c.render.bind(c);
+    c.render = () => { n++; return orig(); };
+    const bump = async (id: string) => {
+      c.hass = { ...c.hass, states: { ...c.hass.states, [id]: { entity_id: id, state: String(Math.random()), attributes: {} } } };
+      await c.updateComplete;
+    };
+    await bump("sensor.somewhere_else");
+    const unrelated = n;
+    await bump("switch.valvola_giardino_1");
+    return { unrelated, device: n };
+  });
+  expect(renders).toEqual({ unrelated: 0, device: 1 });
+});
