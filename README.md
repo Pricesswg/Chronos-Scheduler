@@ -130,7 +130,7 @@ On first run the integration asks to select a `weather.*` entity to use as the w
 
 ## Sidebar panel
 
-Chronos also appears as an entry in the Home Assistant sidebar, at `/chronos`. It is the same application as the card, full screen, with no dashboard in between: the natural place to manage schedules on a phone, where a card competes with the dashboard for space. Like the card, it is visible to every user, not only administrators.
+Chronos also appears as an entry in the Home Assistant sidebar, at `/chronos`. It is the same application as the card, full screen, with no dashboard in between: the natural place to manage schedules on a phone, where a card competes with the dashboard for space. Like the card, it is visible to every user, not only administrators. Every user can switch schedules on and off, pause them and change the mode; creating, editing or deleting schedules, devices, rules and settings needs an administrator account, because a schedule can call any Home Assistant service.
 
 The cards are unchanged and stay available: the full card, the single-screen embeds and the schedule status card remain the way to put Chronos on a dashboard, and the panel is the place to manage what they show. If you only use the cards, switch the entry off under `Settings → Appearance → Entry in the Home Assistant sidebar`; the change applies at once, no restart.
 

@@ -494,6 +494,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         vol.Optional("alias"): str,
         vol.Optional("area"): str,
     })
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_devices_add(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
@@ -514,6 +515,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         vol.Required("device_id"): vol.Coerce(str),
         vol.Required("patch"): dict,
     })
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_devices_update(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
@@ -529,6 +531,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         vol.Required("type"): "chronos/devices/remove",
         vol.Required("device_id"): vol.Coerce(str),
     })
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_devices_remove(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
@@ -552,6 +555,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         vol.Required("type"): "chronos/schedules/save",
         vol.Required("schedule"): dict,
     })
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_schedules_save(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
@@ -565,6 +569,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         vol.Required("type"): "chronos/schedules/remove",
         vol.Required("schedule_id"): vol.Coerce(str),
     })
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_schedules_remove(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
@@ -628,6 +633,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         vol.Required("type"): "chronos/rules/save",
         vol.Required("rule"): dict,
     })
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_rules_save(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
@@ -640,6 +646,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         vol.Required("type"): "chronos/rules/remove",
         vol.Required("rule_id"): vol.Coerce(str),
     })
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_rules_remove(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
@@ -652,6 +659,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         vol.Required("type"): "chronos/rules/reorder",
         vol.Required("order"): [vol.Coerce(str)],
     })
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_rules_reorder(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
@@ -674,6 +682,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         vol.Required("type"): "chronos/settings/update",
         vol.Required("patch"): dict,
     })
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_settings_update(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
@@ -904,6 +913,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         connection.send_result(msg["id"], items[:limit])
 
     @websocket_api.websocket_command({vol.Required("type"): "chronos/history/clear"})
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_history_clear(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
