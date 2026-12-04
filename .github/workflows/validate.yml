@@ -19,13 +19,18 @@ on:
 permissions:
   contents: read
 
+# Third-party actions are pinned to a commit so a push to their branch cannot
+# change what runs here. Neither publishes usable release tags (hacs/action's
+# last one is from 2022), so the pins track the branch head; bump them with
+# gh api repos/<owner>/<repo>/commits/<branch> --jq .sha
+
 jobs:
   hacs:
     name: HACS Action
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: hacs/action@main
+      - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main, 2026-06-08
         with:
           category: integration
 
@@ -34,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: home-assistant/actions/hassfest@master
+      - uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master, 2026-11-23
 
   tests-backend:
     name: Backend tests
