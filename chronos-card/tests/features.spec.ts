@@ -472,3 +472,17 @@ test("a thermostat block offers the fan and swing values of its own entity (issu
   // The entity has no horizontal swing: no row for it.
   await expect(page.locator('chronos-editor select[data-extra="swing_horizontal_mode"]')).toHaveCount(0);
 });
+
+test("switching a schedule on or off keeps the editor's unsaved edits dirty", async ({ page }) => {
+  await mount(page, "editor");
+  const dirty = await page.evaluate(async () => {
+    const c = (window as any).__card;
+    const s = c._schedules.find((x) => x.id === "s3");
+    c._schedules = c._schedules.map((x) => (x.id === "s3" ? { ...x, blocks: [{ ...x.blocks[0], start: 5 }, ...x.blocks.slice(1)] } : x));
+    await c.doToggleSchedule("s1", true);
+    const after = c._schedules.find((x) => x.id === "s3");
+    return { dirty: c.isDirty, kept: after.blocks[0].start === 5, was: s.blocks[0].start };
+  });
+  expect(dirty.was).not.toBe(5);
+  expect(dirty).toMatchObject({ dirty: true, kept: true });
+});

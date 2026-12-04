@@ -786,7 +786,11 @@ export class ChronosCard extends LitElement {
     const saved = await wsSaveSchedule(this.hass, sched);
     const idx = this._schedules.findIndex((s) => s.id === saved.id);
     if (idx >= 0) this._schedules = [...this._schedules.slice(0, idx), saved, ...this._schedules.slice(idx + 1)];
-    this._savedSchedules = JSON.parse(JSON.stringify(this._schedules));
+    // Only the saved schedule becomes clean: unsaved edits elsewhere stay dirty.
+    const savedCopy = JSON.parse(JSON.stringify(saved));
+    this._savedSchedules = this._savedSchedules.some((s) => s.id === saved.id)
+      ? this._savedSchedules.map((s) => (s.id === saved.id ? savedCopy : s))
+      : [...this._savedSchedules, savedCopy];
   }
 
   /** Returns the entity_id of the first valve shared between this
@@ -844,8 +848,11 @@ export class ChronosCard extends LitElement {
   private async _applyToggleSchedule(id: string, enabled: boolean) {
     try {
       await wsToggleSchedule(this.hass, id, enabled);
-      this._schedules = this._schedules.map((s) => (s.id === id ? { ...s, enabled } : s));
-      this._savedSchedules = JSON.parse(JSON.stringify(this._schedules));
+      // Patch only "enabled" in both copies, like pause: copying the whole
+      // working list would mark unsaved block edits as saved and lose them.
+      const patch = (list: Schedule[]) => list.map((s) => (s.id === id ? { ...s, enabled } : s));
+      this._schedules = patch(this._schedules);
+      this._savedSchedules = patch(this._savedSchedules);
     } catch (e) {
       console.error("Chronos: toggleSchedule failed", e);
       await this._reloadAfterError();
