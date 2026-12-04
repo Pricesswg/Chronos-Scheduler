@@ -301,7 +301,7 @@ class ChronosStore:
     async def async_remove_device(self, device_id: str) -> None:
         self.devices = [d for d in self.devices if d["id"] != device_id]
         for sched in self.schedules:
-            sched["device_ids"] = [did for did in sched["device_ids"] if did != device_id]
+            sched["device_ids"] = [did for did in sched.get("device_ids", []) if did != device_id]
             # Issue #4: auto-disable a device-based schedule whose target
             # list just emptied out, so the user gets clear visual feedback
             # (toggle off) instead of a schedule that says "active" but

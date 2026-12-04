@@ -80,3 +80,12 @@ async def test_restart_inside_the_block_catches_up(hass, store, calls, clock):
     fresh = ChronosScheduler(hass, store)
     await tick_at(fresh, hass, clock, 19, 0)
     assert names(calls) == ["switch.turn_on"]
+
+
+async def test_a_broken_schedule_does_not_stop_the_others(hass, store, scheduler, calls, clock):
+    _lamp(store, hass)
+    broken = make_schedule("bad", ["d1"], [{"start": 18, "end": 22, "action": "turn_on"}])
+    broken["days"] = None
+    store.schedules.insert(0, broken)
+    await tick_at(scheduler, hass, clock, 18, 0)
+    assert names(calls) == ["switch.turn_on"], "the schedule after the broken one still runs"

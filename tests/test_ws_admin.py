@@ -36,3 +36,15 @@ async def test_non_admin_cannot_save_but_can_pause(
     await admin.send_json({"id": 1, "type": "chronos/schedules/save",
                            "schedule": {**store.schedules[0], "name": "renamed"}})
     assert (await admin.receive_json())["success"]
+
+
+async def test_save_refuses_a_schedule_the_scheduler_cannot_read(hass, hass_ws_client, store, scheduler):
+    hass.data[DOMAIN] = {"store": store, "scheduler": scheduler}
+    _register_websocket_commands(hass)
+    store.devices = [make_device("d1", "switch.plug", "switch")]
+    good = make_schedule("s1", ["d1"], [{"start": 8, "end": 9, "action": {"id": "on"}}], dtype="switch")
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 1, "type": "chronos/schedules/save", "schedule": {**good, "days": None}})
+    assert not (await ws.receive_json())["success"]
+    await ws.send_json({"id": 2, "type": "chronos/schedules/save", "schedule": good})
+    assert (await ws.receive_json())["success"]

@@ -61,6 +61,20 @@ def notify_entities(hass: HomeAssistant, *, structural: bool) -> None:
         async_dispatcher_send(hass, SIGNAL_SCHEDULES_CHANGED)
 
 
+# The shape the scheduler relies on. Extra keys pass through: the card adds
+# fields release after release and the store keeps them as they come.
+_NUMBER = vol.Any(int, float)
+SCHEDULE_SAVE_SCHEMA = vol.Schema({
+    vol.Optional("days"): vol.All(list, vol.Length(min=7, max=7)),
+    vol.Optional("device_ids", default=list): [str],
+    vol.Optional("blocks", default=list): [vol.Schema({
+        vol.Required("start"): _NUMBER,
+        vol.Required("end"): _NUMBER,
+        vol.Optional("action"): dict,
+    }, extra=vol.ALLOW_EXTRA)],
+}, extra=vol.ALLOW_EXTRA)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     store = ChronosStore(hass)
     await store.async_load()
@@ -551,7 +565,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
 
     @websocket_api.websocket_command({
         vol.Required("type"): "chronos/schedules/save",
-        vol.Required("schedule"): dict,
+        vol.Required("schedule"): SCHEDULE_SAVE_SCHEMA,
     })
     @websocket_api.require_admin
     @websocket_api.async_response

@@ -285,6 +285,68 @@ class ChronosScheduler(
         async_dispatcher_send(self._hass, SIGNAL_STATE)
         return {"ok": True, "paused_until": sched.get("paused_until")}
 
+    async def _tick_schedule(self, sched: dict, local_now, current_hour: float) -> None:
+        sched_id = sched.get("id", "?")
+        sched_name = sched.get("name", "?")
+        if sched.get("paused_until") and not is_paused(sched, local_now):
+            # The pause ran out: drop the stale deadline so the card and
+            # the entities stop showing it. The block bookkeeping was
+            # reset when the pause began, so the active block re-applies
+            # below like a catch-up.
+            await self._store.async_set_pause(sched_id, None)
+            async_dispatcher_send(self._hass, SIGNAL_STATE)
+        if sched.get("enabled") and once_expired(sched, local_now):
+            # Catch-up: the last date went by while Home Assistant was
+            # down, or a lost switch-off was still pending yesterday.
+            await self._finish_once(sched)
+            return
+        if schedule_is_live(sched, local_now, mode=self._mode()):
+            return
+
+        # Compute effective blocks: original blocks with continuous rule
+        # effects applied (extend/shrink/shift/replace_value/scale_*).
+        effective_blocks = self._effective_blocks(sched)
+        current_block, current_idx = self._block_at(effective_blocks, current_hour)
+        prev_key = sched_id
+        previous_block = self._last_executed.get(prev_key)
+        await self._check_resume(sched, current_block, current_idx, previous_block)
+
+        if current_block != previous_block:
+            self._last_executed[prev_key] = current_block
+            if current_block is None and previous_block is not None:
+                # The block just ended and nothing took over. Blocks that
+                # asked to act on both edges send their end action here;
+                # this is the case that used to do nothing at all, which
+                # is why a "turn on" block appeared to never switch off.
+                await self._apply_block_end(sched, previous_block)
+            if current_block is not None:
+                _LOGGER.info(
+                    "Chronos: TRANSITION schedule=%s hour=%.2f → block #%d resolved=%.2f-%.2f action=%s",
+                    sched_name, current_hour, current_idx,
+                    self._resolve_block_time(current_block, "start"),
+                    self._resolve_block_time(current_block, "end"),
+                    current_block.get("action"),
+                )
+                await self._apply_block(sched, current_block, current_idx)
+
+        await self._evaluate_triggers(sched, local_now, effective_blocks, current_idx)
+        # After the triggers, so a hold rule has the last word on the
+        # device state when both act on the same block.
+        await self._evaluate_holds(sched, local_now, effective_blocks, current_idx)
+        await self._evaluate_presence(sched, local_now, current_block, current_idx)
+        # A single-date schedule switches itself off once its last block
+        # of its last date has ended, after that block's end action above.
+        window = once_window(sched)
+        if (
+            window is not None
+            and local_now.date() == window[1]
+            and current_block is None
+            and current_hour >= max(
+                (self._resolve_block_time(b, "end") for b in effective_blocks), default=0.0,
+            )
+        ):
+            await self._finish_once(sched)
+
     async def _release_devices(self, sched: dict) -> None:
         """Hand the devices back when the schedule stops acting (pause,
         switch off, removal, single date over): the running block's end
@@ -372,67 +434,15 @@ class ChronosScheduler(
             current_hour, weekday,
             len(self._store.schedules),
         )
-        for sched in self._store.schedules:
-            sched_id = sched.get("id", "?")
-            sched_name = sched.get("name", "?")
-            if sched.get("paused_until") and not is_paused(sched, local_now):
-                # The pause ran out: drop the stale deadline so the card and
-                # the entities stop showing it. The block bookkeeping was
-                # reset when the pause began, so the active block re-applies
-                # below like a catch-up.
-                await self._store.async_set_pause(sched_id, None)
-                async_dispatcher_send(self._hass, SIGNAL_STATE)
-            if sched.get("enabled") and once_expired(sched, local_now):
-                # Catch-up: the last date went by while Home Assistant was
-                # down, or a lost switch-off was still pending yesterday.
-                await self._finish_once(sched)
-                continue
-            if schedule_is_live(sched, local_now, mode=self._mode()):
-                continue
-
-            # Compute effective blocks: original blocks with continuous rule
-            # effects applied (extend/shrink/shift/replace_value/scale_*).
-            effective_blocks = self._effective_blocks(sched)
-            current_block, current_idx = self._block_at(effective_blocks, current_hour)
-            prev_key = sched_id
-            previous_block = self._last_executed.get(prev_key)
-            await self._check_resume(sched, current_block, current_idx, previous_block)
-
-            if current_block != previous_block:
-                self._last_executed[prev_key] = current_block
-                if current_block is None and previous_block is not None:
-                    # The block just ended and nothing took over. Blocks that
-                    # asked to act on both edges send their end action here;
-                    # this is the case that used to do nothing at all, which
-                    # is why a "turn on" block appeared to never switch off.
-                    await self._apply_block_end(sched, previous_block)
-                if current_block is not None:
-                    _LOGGER.info(
-                        "Chronos: TRANSITION schedule=%s hour=%.2f → block #%d resolved=%.2f-%.2f action=%s",
-                        sched_name, current_hour, current_idx,
-                        self._resolve_block_time(current_block, "start"),
-                        self._resolve_block_time(current_block, "end"),
-                        current_block.get("action"),
-                    )
-                    await self._apply_block(sched, current_block, current_idx)
-
-            await self._evaluate_triggers(sched, local_now, effective_blocks, current_idx)
-            # After the triggers, so a hold rule has the last word on the
-            # device state when both act on the same block.
-            await self._evaluate_holds(sched, local_now, effective_blocks, current_idx)
-            await self._evaluate_presence(sched, local_now, current_block, current_idx)
-            # A single-date schedule switches itself off once its last block
-            # of its last date has ended, after that block's end action above.
-            window = once_window(sched)
-            if (
-                window is not None
-                and local_now.date() == window[1]
-                and current_block is None
-                and current_hour >= max(
-                    (self._resolve_block_time(b, "end") for b in effective_blocks), default=0.0,
+        # One schedule with bad data (hand-edited storage, a client that
+        # skipped the card's checks) must not stop every schedule after it.
+        for sched in list(self._store.schedules):
+            try:
+                await self._tick_schedule(sched, local_now, current_hour)
+            except Exception:
+                _LOGGER.exception(
+                    "Chronos: schedule %s skipped this tick", sched.get("name") or sched.get("id"),
                 )
-            ):
-                await self._finish_once(sched)
 
         # Offline-recall safety net: the state listener is the primary
         # trigger, but a missed event (subscription race) must not leave
