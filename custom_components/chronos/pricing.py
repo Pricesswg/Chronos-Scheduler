@@ -2,6 +2,8 @@
 the price integration publishes, and rank the current hour."""
 from __future__ import annotations
 
+from datetime import datetime
+
 
 def parse_price_series(attrs: dict) -> list[float] | None:
     """Today's hourly electricity prices, read from a price sensor.
@@ -47,8 +49,41 @@ def parse_price_series(attrs: dict) -> list[float] | None:
 
 
 
+def price_slot(attrs: dict, now: datetime, count: int) -> int:
+    """Index of the price slot `now` falls in, out of `count` slots today.
+
+    Rows carrying their start time say it directly, which is the only right
+    answer for 15-minute prices (96 a day since Oct 2025) and for the 23 and
+    25 hour days of a DST change. A bare list is spread evenly over the day.
+    """
+    for key in ("raw_today", "prices_today"):
+        rows = attrs.get(key)
+        # Same length only: a skipped garbage row would shift every index.
+        if not isinstance(rows, list) or len(rows) != count:
+            continue
+        idx = None
+        for i, row in enumerate(rows):
+            start = row.get("start", row.get("time")) if isinstance(row, dict) else None
+            if isinstance(start, str):
+                try:
+                    start = datetime.fromisoformat(start)
+                except ValueError:
+                    start = None
+            if not isinstance(start, datetime):
+                idx = None
+                break
+            if start.tzinfo is None and now.tzinfo is not None:
+                start = start.replace(tzinfo=now.tzinfo)
+            if start <= now:
+                idx = i
+        if idx is not None:
+            return idx
+    minutes = now.hour * 60 + now.minute
+    return min(count - 1, minutes * count // 1440)
+
+
 def price_rank(series: list[float], hour: int) -> int | None:
-    """Position of `hour` among today's prices, 1 = cheapest hour of the day.
+    """Position of slot `hour` among today's prices, 1 = cheapest slot.
 
     This is the piece no price integration publishes, and the one that makes
     "run during the four cheapest hours" expressible as `price.rank_today <= 4`

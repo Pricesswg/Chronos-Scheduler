@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from custom_components.chronos.expressions import hold_candidate, parse_expression, split_and
-from custom_components.chronos.pricing import parse_price_series, price_rank
+from custom_components.chronos.pricing import parse_price_series, price_rank, price_slot
 from custom_components.chronos.scheduler import ChronosScheduler
 from custom_components.chronos.timing import jitter_minutes, presence_plan
 
@@ -116,3 +116,19 @@ def test_expression_parsing():
     assert parse_expression("garbage") is None
     assert split_and("temperature > 22 AND humidity < 60") == ["temperature > 22", "humidity < 60"]
     assert split_and("") == []
+
+
+def test_price_slot_follows_the_rows_start_times():
+    from datetime import datetime, timedelta, timezone
+    tz = timezone(timedelta(hours=1))
+    day = datetime(2026, 11, 2, tzinfo=tz)
+    quarter = {"raw_today": [{"start": (day + timedelta(minutes=15 * i)).isoformat(), "value": i} for i in range(96)]}
+    assert price_slot(quarter, day.replace(hour=14, minute=20), 96) == 57, "15-minute data: 14:15 slot, not index 14"
+    # Spring DST day: 23 hourly rows, 02:00 missing; 05:00 is the 5th row.
+    spring = datetime(2026, 3, 29, tzinfo=tz)
+    hours = [h for h in range(24) if h != 2]
+    dst = {"raw_today": [{"start": spring.replace(hour=h).isoformat(), "value": h} for h in hours]}
+    assert price_slot(dst, spring.replace(hour=5, minute=10), 23) == 4
+    # No start times: spread evenly over the day.
+    assert price_slot({"today": list(range(96))}, day.replace(hour=14, minute=20), 96) == 57
+    assert price_slot({"today": list(range(24))}, day.replace(hour=23, minute=59), 24) == 23

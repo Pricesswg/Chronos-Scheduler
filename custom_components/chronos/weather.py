@@ -8,7 +8,7 @@ from typing import Any
 
 from homeassistant.util import dt as dt_util
 
-from .pricing import parse_price_series, price_rank
+from .pricing import parse_price_series, price_rank, price_slot
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -154,7 +154,7 @@ class WeatherMixin:
             return None
 
         if sub == "rank_today":
-            return price_rank(series, dt_util.now().hour)
+            return price_rank(series, price_slot(attrs, dt_util.now(), len(series)))
 
         if sub == "vs_average_pct":
             avg = sum(series) / len(series)

@@ -499,10 +499,10 @@ That adds three variables to the rule builder, chosen because no price integrati
 | Variable | Meaning |
 |---|---|
 | `price.now` | The current price |
-| `price.rank_today` | Where the current hour sits among today's hours, 1 being the cheapest |
+| `price.rank_today` | Where the current price slot (hour or quarter hour, as the sensor publishes) sits among today's slots, 1 being the cheapest |
 | `price.vs_average_pct` | The current price as a percentage of today's average, 100 being average |
 
-`price.rank_today` is the useful one: **"run during the four cheapest hours of the day" is simply `price.rank_today <= 4`**, evaluated by the ordinary rule engine. `price.vs_average_pct` exists because rule thresholds are fixed numbers, and on a market whose level moves daily "cheaper than usual" cannot be written as an absolute price.
+`price.rank_today` is the useful one: **"run during the four cheapest hours of the day" is simply `price.rank_today <= 4`**, evaluated by the ordinary rule engine. With 15-minute prices (96 a day, the norm on Nord Pool and ENTSO-e since October 2025) the rank counts quarter hours, so the four cheapest hours become `price.rank_today <= 16`. `price.vs_average_pct` exists because rule thresholds are fixed numbers, and on a market whose level moves daily "cheaper than usual" cannot be written as an absolute price.
 
 Everything the integration already provides (average, minimum, maximum, whether the price is low) stays where it is: point a rule at those attributes directly if you need them.
 
