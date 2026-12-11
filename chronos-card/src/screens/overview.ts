@@ -4,7 +4,7 @@ import { chronosStyles } from "../styles";
 import { icon, deviceIcon } from "../icons";
 import { getDeviceColor } from "../device-colors";
 import { actionColor } from "../actions";
-import { fmtHour, computeRepeat, onceWindow, fmtOnce } from "../utils";
+import { fmtHour, computeRepeat, onceWindow, fmtOnce, scheduleLiveNow } from "../utils";
 import { t } from "../i18n";
 import type { ChronosCard } from "../chronos-card";
 import type { ChronosDevice, Schedule } from "../types";
@@ -121,6 +121,8 @@ export class ChronosOverview extends LitElement {
     const conflicts = this.card.deviceConflictWarnings(s);
     const paused = s.enabled && this.card.isPaused(s);
     const idle = s.enabled && !this.card.scheduleRunsInMode(s);
+    // "Active" means "runs today", not just "switched on" (issue #41).
+    const live = scheduleLiveNow(s, this.card.currentMode());
     return html`
       <div class="sched-card" data-selected="${s.id === this.card._selectedId}" style="--i:${stagger}"
         @click=${() => this.card.selectSchedule(s.id, "editor")}>
@@ -133,8 +135,8 @@ export class ChronosOverview extends LitElement {
             @click=${(e: Event) => { e.stopPropagation(); if (paused) this.card.doPauseSchedule(s.id, null); else this.card.openPauseModal(s.id); }}>
             ${icon(paused ? "play" : "pause", 13)}
           </button>
-          <label class="switch" @click=${(e: Event) => e.stopPropagation()}>
-            <input type="checkbox" .checked=${s.enabled} @change=${(e: Event) => {
+          <label class="switch" title="${t("schedule.toggle_hint")}" @click=${(e: Event) => e.stopPropagation()}>
+            <input type="checkbox" aria-label="${t("schedule.toggle_hint")}" .checked=${s.enabled} @change=${(e: Event) => {
               const el = e.target as HTMLInputElement;
               this.card.doToggleSchedule(s.id, el.checked, el);
             }}/>
@@ -147,7 +149,7 @@ export class ChronosOverview extends LitElement {
           variant="linear"
           .deviceType=${s.device_type}
           .blocks=${s.blocks}
-          .now=${s.enabled ? this.nowHour : null}
+          .now=${live ? this.nowHour : null}
           .interactive=${false}
           height="compact"
           .showWeather=${false}
@@ -172,7 +174,10 @@ export class ChronosOverview extends LitElement {
           ${idle ? html`<span class="chip chip--idle" data-role="idle">${icon("moon", 11)} ${t("mode.inactive", { mode: this.card.modeName(this.card.currentMode()) })}</span>` : nothing}
           ${paused ? html`<span class="chip chip--paused">${icon("pause", 11)} ${t("pause.badge", { when: this.card.pausedLabel(s) })}</span>` : nothing}
           ${activeRules > 0 ? html`<span class="chip chip--weather">${icon("cloud", 11)} ${t("overview.rules_count", { n: activeRules })}</span>` : nothing}
-          <span class="chip ${s.enabled ? "chip--on" : ""}"><span class="chip__dot"></span>${s.enabled ? t("schedule.active") : t("schedule.disabled")}</span>
+          ${!s.enabled ? html`<span class="chip" data-role="status"><span class="chip__dot"></span>${t("schedule.disabled")}</span>`
+            : live ? html`<span class="chip chip--on" data-role="status"><span class="chip__dot"></span>${t("schedule.active")}</span>`
+            : paused || idle ? nothing
+            : html`<span class="chip" data-role="status">${icon("calendar", 11)} ${t("schedule.not_today")}</span>`}
         </div>
       </div>
     `;

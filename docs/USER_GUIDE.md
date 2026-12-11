@@ -113,9 +113,9 @@ You can see:
 | Rules | How many rules are configured |
 | Current time | The time used by Chronos for live updates |
 | Schedule cards | Compact previews of each schedule |
-| Status badges | Whether a schedule is active, disabled or affected by rules |
+| Status badges | Whether a schedule runs today (Active), is switched on but today is not one of its days (Not today), is paused, is out of the current mode, or is switched off (Disabled) |
 
-On each schedule card the block running right now glows softly, and the red "now" marker pulses. A block too narrow for its text (common on a phone) shows only its start time, or nothing; hover it for a tooltip, or tap it to read its action and its start and end times under the bar. Tap it again to close the caption.
+On each schedule card the block running right now glows softly, and the red "now" marker pulses. The marker appears only on schedules that run today. The switch on each card enables or disables the schedule: it does not show whether the schedule is running right now, the badge does. A block too narrow for its text (common on a phone) shows only its start time, or nothing; hover it for a tooltip, or tap it to read its action and its start and end times under the bar. Tap it again to close the caption.
 
 From this section you can:
 

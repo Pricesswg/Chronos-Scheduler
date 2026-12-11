@@ -438,6 +438,8 @@ export const PL_STRINGS: Record<string, string> = {
   "wr.preview.subtitle": "Jak zachowuje się w bieżącym harmonogramie",
   "schedule.active": "Aktywny",
   "schedule.disabled": "Wyłączony",
+  "schedule.not_today": "Nie dziś",
+  "schedule.toggle_hint": "Włącz lub wyłącz harmonogram",
   "schedule.next_block": "Następny blok",
   "schedule.now_block": "Bieżący blok",
   "schedule.no_blocks": "Brak bloków",

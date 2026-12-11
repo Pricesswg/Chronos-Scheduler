@@ -287,10 +287,10 @@ export class ChronosScheduleCard extends LitElement {
       ${flag(c.show_header) ? html`
         <div class="scard__head">
           ${s.enabled && pausedUntil(s) ? html`<span class="chip chip--paused">${icon("pause", 11)} ${t("pause.badge", { when: fmtWhen(pausedUntil(s)!) })}</span>` : nothing}
-          <span class="chip ${s.enabled ? "chip--on" : ""}">
-            ${s.enabled ? html`<span class="chip__dot"></span>` : nothing}
-            ${s.enabled ? t("schedule.active") : t("common.disabled")}
-          </span>
+          ${!s.enabled ? html`<span class="chip">${t("common.disabled")}</span>`
+            : runsToday ? html`<span class="chip chip--on"><span class="chip__dot"></span>${t("schedule.active")}</span>`
+            : pausedUntil(s) ? nothing
+            : html`<span class="chip">${icon("calendar", 11)} ${t("schedule.not_today")}</span>`}
           <span class="scard__name">${c.title || s.name}</span>
           ${flag(c.show_link, false) ? html`
             <a class="btn btn--icon btn--ghost btn--sm" href="${c.link_path || "/chronos"}"
@@ -337,7 +337,7 @@ export class ChronosScheduleCard extends LitElement {
     const c = this.config;
     const rows: { show: boolean; ic: string; k: string; v: unknown }[] = [
       { show: flag(c.show_status_active), ic: "toggle", k: t("scard.k.active"),
-        v: s.enabled ? t("schedule.active") : t("common.disabled") },
+        v: !s.enabled ? t("common.disabled") : scheduleLiveNow(s, this._settings?.mode || "home") ? t("schedule.active") : t("schedule.not_today") },
       { show: flag(c.show_status_devices), ic: "device", k: t("scard.k.devices"),
         v: this._devicesLabel(s) },
       { show: flag(c.show_status_weather), ic: "cloud", k: t("scard.k.weather"),

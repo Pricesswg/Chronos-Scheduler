@@ -438,6 +438,8 @@ export const PT_STRINGS: Record<string, string> = {
   "wr.preview.subtitle": "Como se comporta no agendamento atual",
   "schedule.active": "Ativo",
   "schedule.disabled": "Desativado",
+  "schedule.not_today": "Hoje não",
+  "schedule.toggle_hint": "Ativar ou desativar o agendamento",
   "schedule.next_block": "Próximo bloco",
   "schedule.now_block": "Bloco atual",
   "schedule.no_blocks": "Sem blocos",

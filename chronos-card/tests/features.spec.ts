@@ -655,3 +655,28 @@ test("cards enter with the staggered rise when motion is allowed", async ({ page
     els.slice(0, 2).map((e) => [getComputedStyle(e).animationName, getComputedStyle(e).animationDelay]));
   expect(anim).toEqual([["chronos-in", "0.135s"], ["chronos-in", "0.18s"]]);
 });
+
+test("an enabled schedule that does not run today reads 'not today', not 'active' (issue #41)", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-05T10:00:00Z")); // a Saturday
+  await mount(page, "overview");
+  // s1 becomes Sunday-only, like the reporter's "zondag" schedule.
+  await page.evaluate(async () => {
+    const c = (window as any).__card;
+    c._schedules = c._schedules.map((s) => s.id === "s1" ? { ...s, days: [0, 0, 0, 0, 0, 0, 1] } : s);
+    c.requestUpdate();
+    await c.updateComplete;
+    const o = c.shadowRoot.querySelector("chronos-overview");
+    o.requestUpdate();
+    await o.updateComplete;
+  });
+  const status = (name: string) => card(page, name).locator('[data-role="status"]');
+  await expect(status(S1)).toHaveText("Non oggi");
+  await expect(status(S3)).toHaveText("Disattivata");
+  await expect(status("Luci sera quando sono in casa")).toHaveText("Attiva");
+  // s2 is paused: its pause chip says it all, no second status chip.
+  await expect(status(S2)).toHaveCount(0);
+  // No "now" line on a schedule that does not run today.
+  const now = await card(page, S1).locator("chronos-timeline").evaluate((t: any) => t.now);
+  expect(now).toBeNull();
+  await expect(card(page, S1).locator("label.switch")).toHaveAttribute("title", "Abilita o disabilita la schedulazione");
+});

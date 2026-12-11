@@ -438,6 +438,8 @@ export const ES_STRINGS: Record<string, string> = {
   "wr.preview.subtitle": "Cómo se comporta en la programación actual",
   "schedule.active": "Activa",
   "schedule.disabled": "Desactivada",
+  "schedule.not_today": "Hoy no",
+  "schedule.toggle_hint": "Activar o desactivar la programación",
   "schedule.next_block": "Próximo bloque",
   "schedule.now_block": "Bloque actual",
   "schedule.no_blocks": "Sin bloques",

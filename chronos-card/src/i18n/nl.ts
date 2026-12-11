@@ -438,6 +438,8 @@ export const NL_STRINGS: Record<string, string> = {
   "wr.preview.subtitle": "Hoe hij zich gedraagt in het huidige schema",
   "schedule.active": "Actief",
   "schedule.disabled": "Uitgeschakeld",
+  "schedule.not_today": "Niet vandaag",
+  "schedule.toggle_hint": "Schema in- of uitschakelen",
   "schedule.next_block": "Volgend blok",
   "schedule.now_block": "Huidig blok",
   "schedule.no_blocks": "Geen blokken",

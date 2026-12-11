@@ -764,6 +764,8 @@ const STRINGS: Record<string, Record<BaseLang, string>> = {
   // Schedule status
   "schedule.active": { it: "Attiva", en: "Active", fr: "Active", de: "Aktiv" },
   "schedule.disabled": { it: "Disattivata", en: "Disabled", fr: "Désactivée", de: "Deaktiviert" },
+  "schedule.not_today": { it: "Non oggi", en: "Not today", fr: "Pas aujourd'hui", de: "Nicht heute" },
+  "schedule.toggle_hint": { it: "Abilita o disabilita la schedulazione", en: "Enable or disable the schedule", fr: "Activer ou désactiver la planification", de: "Zeitplan aktivieren oder deaktivieren" },
   "schedule.next_block": { it: "Prossima fascia", en: "Next block", fr: "Prochain créneau", de: "Nächster Block" },
   "schedule.now_block": { it: "Fascia attuale", en: "Current block", fr: "Créneau actuel", de: "Aktueller Block" },
   "schedule.no_blocks": { it: "Nessuna fascia", en: "No blocks", fr: "Aucun créneau", de: "Keine Blöcke" },
