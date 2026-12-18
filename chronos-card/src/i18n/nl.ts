@@ -483,7 +483,7 @@ export const NL_STRINGS: Record<string, string> = {
   "help.quickstart.s6.body": "De Week-weergave stapelt al je schema's over 7 dagen. Handig om overlappingen en dekkingsgaten te ontdekken.",
   "help.faq.title": "FAQ en probleemoplossing",
   "help.faq.q1": "Ik heb de kaart geïnstalleerd maar hij verschijnt niet in mijn dashboard.",
-  "help.faq.a1": "Herstart Home Assistant na de installatie. Verschijnt hij nog steeds niet, herlaad de browser grondig (Ctrl+Shift+R) om de cache te omzeilen. Met HACS wordt de resource automatisch geregistreerd; bij handmatige installaties voeg je hem toe via Instellingen → Dashboards → Resources: url /local/chronos-card.js, type module.",
+  "help.faq.a1": "Herstart Home Assistant na de installatie. Verschijnt hij nog steeds niet, herlaad de browser grondig (Ctrl+Shift+R) om de cache te omzeilen. De integratie laadt de kaart zelf: een dashboard-resource is niet nodig.",
   "help.faq.q2": "Een schema wordt niet op de verwachte tijd uitgevoerd.",
   "help.faq.a2": "Controleer, in volgorde: het schema is ingeschakeld (schakelaar), vandaag is geselecteerd in het dagenmasker, het blok dekt het huidige uur, de apparaten van het schema zijn geïmporteerd. Open de Live status om te zien welk blok Chronos als actief beschouwt en waarom.",
   "help.faq.q3": "Een regel gaat niet af hoewel de voorwaarde waar is.",

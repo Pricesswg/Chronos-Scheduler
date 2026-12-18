@@ -483,7 +483,7 @@ export const ES_STRINGS: Record<string, string> = {
   "help.quickstart.s6.body": "La vista Semana apila todas tus programaciones en 7 días. Útil para detectar solapamientos y huecos de cobertura.",
   "help.faq.title": "FAQ y resolución de problemas",
   "help.faq.q1": "Instalé la tarjeta pero no aparece en mi panel.",
-  "help.faq.a1": "Reinicia Home Assistant tras la instalación. Si sigue sin aparecer, recarga a fondo el navegador (Ctrl+Shift+R) para saltarte la caché. Con HACS el recurso se registra automáticamente; en instalaciones manuales añádelo en Ajustes → Paneles → Recursos: url /local/chronos-card.js, tipo module.",
+  "help.faq.a1": "Reinicia Home Assistant tras la instalación. Si sigue sin aparecer, recarga a fondo el navegador (Ctrl+Shift+R) para saltarte la caché. La integración carga la tarjeta por sí misma: no hace falta añadir ningún recurso al panel.",
   "help.faq.q2": "Una programación no se ejecuta a la hora esperada.",
   "help.faq.a2": "Comprueba, en orden: la programación está activada (interruptor), hoy está seleccionado en la máscara de días, el bloque cubre la hora actual, los dispositivos de la programación están importados. Abre el Estado en vivo para ver qué bloque considera activo Chronos y por qué.",
   "help.faq.q3": "Una regla no se dispara aunque la condición sea cierta.",

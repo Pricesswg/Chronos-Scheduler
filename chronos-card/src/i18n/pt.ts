@@ -483,7 +483,7 @@ export const PT_STRINGS: Record<string, string> = {
   "help.quickstart.s6.body": "A vista Semana empilha todos os seus agendamentos em 7 dias. Útil para detetar sobreposições e falhas de cobertura.",
   "help.faq.title": "FAQ e resolução de problemas",
   "help.faq.q1": "Instalei o cartão mas não aparece no meu painel.",
-  "help.faq.a1": "Reinicie o Home Assistant após a instalação. Se continuar a não aparecer, recarregue o browser a fundo (Ctrl+Shift+R) para contornar a cache. Com o HACS o recurso é registado automaticamente; em instalações manuais adicione-o em Definições → Painéis → Recursos: url /local/chronos-card.js, tipo module.",
+  "help.faq.a1": "Reinicie o Home Assistant após a instalação. Se continuar a não aparecer, recarregue o browser a fundo (Ctrl+Shift+R) para contornar a cache. A integração carrega o cartão sozinha: não é preciso adicionar nenhum recurso ao painel.",
   "help.faq.q2": "Um agendamento não é executado à hora esperada.",
   "help.faq.a2": "Verifique, por ordem: o agendamento está ativado (interruptor), hoje está selecionado na máscara de dias, o bloco cobre a hora atual, os dispositivos do agendamento estão importados. Abra o Estado ao vivo para ver que bloco o Chronos considera ativo e porquê.",
   "help.faq.q3": "Uma regra não dispara mesmo com a condição verdadeira.",

@@ -61,6 +61,9 @@ class ChronosScheduler(
         self._unsub_weather = None
         self._unsub_started = None
         self._last_executed: dict[str, Any] = {}
+        # Identity of the block in _last_executed (see _block_key). Only
+        # read while _last_executed holds an entry for the schedule.
+        self._last_key: dict[str, Any] = {}
         # Per-rule edge-trigger state: key = f"{schedule_id}:{rule_idx}"
         # value = {"last_eval": bool, "last_fire": datetime|None}
         self._rule_state: dict[str, dict] = {}
@@ -185,7 +188,8 @@ class ChronosScheduler(
         block, _idx = self._block_at(self._effective_blocks(sched), current_hour)
         if block is None:
             return {"ok": False, "error": f"no active block at {current_hour:.2f}"}
-        _LOGGER.info("Chronos: manual fire_now schedule=%s block=%s", sched.get("name"), block)
+        _LOGGER.info("Chronos: manual fire_now schedule=%s block=#%d action=%s",
+                     sched.get("name"), _idx, (block.get("action") or {}).get("id"))
         await self._dispatch_action(sched, block)
         return {"ok": True, "block": block}
 
@@ -312,12 +316,14 @@ class ChronosScheduler(
         # effects applied (extend/shrink/shift/replace_value/scale_*).
         effective_blocks = self._effective_blocks(sched)
         current_block, current_idx = self._block_at(effective_blocks, current_hour)
-        prev_key = sched_id
-        previous_block = self._last_executed.get(prev_key)
-        await self._check_resume(sched, current_block, current_idx, previous_block)
+        previous_block = self._last_executed.get(sched_id)
+        key = self._block_key(sched, current_block, current_idx)
+        same_block = previous_block is not None and key == self._last_key.get(sched_id)
+        await self._check_resume(sched, current_block, current_idx, same_block)
 
-        if current_block != previous_block:
-            self._last_executed[prev_key] = current_block
+        if not same_block and (current_block is not None or previous_block is not None):
+            self._last_executed[sched_id] = current_block
+            self._last_key[sched_id] = key
             if current_block is None and previous_block is not None:
                 # The block just ended and nothing took over. Blocks that
                 # asked to act on both edges send their end action here;
@@ -330,7 +336,7 @@ class ChronosScheduler(
                     sched_name, current_hour, current_idx,
                     self._resolve_block_time(current_block, "start"),
                     self._resolve_block_time(current_block, "end"),
-                    current_block.get("action"),
+                    (current_block.get("action") or {}).get("id"),
                 )
                 await self._apply_block(sched, current_block, current_idx)
 
@@ -583,6 +589,22 @@ class ChronosScheduler(
             if start <= hour < end:
                 return block, i
         return None, -1
+
+    @staticmethod
+    def _block_key(sched: dict, block: dict | None, idx: int):
+        """When is the running block still "the same block"? Rules recompute
+        the blocks every minute, so the block's times can move under it
+        (extend, shrink, shift): that alone must not send its action again,
+        or a sensor flicker turns back on a light switched off by hand
+        (issue #42). A new action value does re-apply (a thermostat follows
+        a replaced setpoint), except in irrigation, where a program runs
+        once per block with the values it started with: re-sending it would
+        water again once the first run is over."""
+        if block is None:
+            return None
+        if sched.get("device_type") == "irrigation":
+            return idx
+        return (idx, block.get("action"))
 
     def _effective_blocks(self, sched: dict) -> list[dict]:
         """Return blocks with continuous rule effects applied.

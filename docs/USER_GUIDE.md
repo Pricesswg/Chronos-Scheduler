@@ -1092,7 +1092,6 @@ To drive Chronos from automations or scripts:
 | `chronos.resume` | Ends a pause now. The active block, if any, is applied at once. |
 | `chronos.set_mode` | Switches between `home`, `away` and `holiday`. Schedules restricted to other modes stop and what they switched on is switched off; schedules of the new mode apply at once. |
 | `chronos.fire_block` | Fires the currently active block of a schedule immediately, bypassing rules. Useful for testing. It does not bypass the schedule itself: a disabled schedule, or one not scheduled today, answers with the reason instead of firing. |
-| `chronos.reload` | Reloads the Chronos configuration from storage. |
 
 Example, pausing irrigation while a vacation flag is on:
 

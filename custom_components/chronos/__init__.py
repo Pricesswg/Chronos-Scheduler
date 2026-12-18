@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import shutil
 from datetime import datetime
 from pathlib import Path
 
@@ -39,6 +38,7 @@ from .store import ChronosStore
 _LOGGER = logging.getLogger(__name__)
 
 CARD_URL = f"/{DOMAIN}_static/chronos-card.js"
+ICON_URL = f"/{DOMAIN}_static/chronos-icon.png"
 _CARD_REGISTERED_FLAG = f"{DOMAIN}_card_registered"
 # Sidebar entry: a custom panel at /chronos hosting the same bundle, so the
 # card and the panel are one build. Additive: the dashboard cards stay.
@@ -137,24 +137,14 @@ async def async_sync_sidebar_panel(hass: HomeAssistant) -> None:
 
 
 async def _register_frontend_card(hass: HomeAssistant) -> None:
-    """Sync the bundle to /config/www/ and register the custom card.
+    """Serve the card bundle and its icon from the integration's own folder
+    and load the bundle on every frontend page.
 
-    Two reliability layers:
-      1. Copy the bundle to /config/www/chronos-card.js (served by HA as
-         /local/...). When HACS updates the bundle in custom_components/,
-         it is realigned automatically at the next restart.
-      2. add_extra_js_url + static path at /chronos_static/chronos-card.js.
-         Loads the card at the frontend level, enough to register the
-         <chronos-card> custom element and make it usable in storage or
-         YAML dashboards.
-
-    The Lovelace resource auto-registration (present until v1.10.3) was
-    removed in v1.10.4: HACS already registers the resource for HACS
-    installs, and Chronos's auto-register sometimes conflicted with it,
-    leaving the lovelace_resources collection inconsistent after a reboot
-    (issue #2). Manual installs still get the card via mechanism 2; anyone
-    who also wants a visible Lovelace resource can add it by hand (see
-    README).
+    Nothing is written to the user's /config/www: the static paths serve the
+    files where HACS installed them, and add_extra_js_url registers the
+    <chronos-card> element for storage and YAML dashboards alike, so no
+    Lovelace resource is needed. No resource is written either: doing it
+    raced other writers and lost resources after a reboot (issue #2).
     """
     src = Path(__file__).parent / "www" / "chronos-card.js"
     if not src.exists():
@@ -165,52 +155,18 @@ async def _register_frontend_card(hass: HomeAssistant) -> None:
             src, VERSION,
         )
         return
-
-    # --- 1. Copy to /config/www/ ---
-    dst_dir = Path(hass.config.path("www"))
-    dst = dst_dir / "chronos-card.js"
-    # Icon: copied to /config/www/ too, so the card can point at it
-    icon_src = Path(__file__).parent / "brand" / "icon.png"
-    icon_dst = dst_dir / "chronos-icon.png"
-
-    def _sync_files() -> dict:
-        dst_dir.mkdir(parents=True, exist_ok=True)
-        out = {"bundle": False, "icon": False}
-        # Bundle JS
-        if not (dst.exists() and dst.stat().st_size == src.stat().st_size and dst.read_bytes() == src.read_bytes()):
-            shutil.copy2(src, dst)
-            out["bundle"] = True
-        # Icon
-        if icon_src.exists():
-            if not (icon_dst.exists() and icon_dst.stat().st_size == icon_src.stat().st_size and icon_dst.read_bytes() == icon_src.read_bytes()):
-                shutil.copy2(icon_src, icon_dst)
-                out["icon"] = True
-        return out
-
+    if hass.data.get(_CARD_REGISTERED_FLAG):
+        return
     try:
-        result = await hass.async_add_executor_job(_sync_files)
-        if result.get("bundle"):
-            _LOGGER.info("Chronos: bundle synced to %s", dst)
-        if result.get("icon"):
-            _LOGGER.info("Chronos: icon synced to %s", icon_dst)
+        await hass.http.async_register_static_paths([
+            StaticPathConfig(CARD_URL, str(src), False),
+            StaticPathConfig(ICON_URL, str(Path(__file__).parent / "brand" / "icon.png"), True),
+        ])
+        add_extra_js_url(hass, f"{CARD_URL}?v={VERSION}")
+        _LOGGER.info("Chronos: card served at %s?v=%s", CARD_URL, VERSION)
     except Exception:
-        _LOGGER.exception("Chronos: failed to copy files to /config/www/")
-        # Keep going anyway, the static-path fallback may still work
-
-    # No Lovelace resource is written: doing it raced HACS' own registration
-    # and lost resources after a reboot (issue #2, removed in v1.10.4).
-
-    # --- 2. Fallback: static path /chronos_static/ + add_extra_js_url ---
-    if not hass.data.get(_CARD_REGISTERED_FLAG):
-        try:
-            await hass.http.async_register_static_paths([
-                StaticPathConfig(CARD_URL, str(src), False)
-            ])
-            add_extra_js_url(hass, f"{CARD_URL}?v={VERSION}")
-            _LOGGER.info("Chronos: fallback static path active at %s?v=%s", CARD_URL, VERSION)
-        except Exception:
-            _LOGGER.warning("Chronos: fallback static path not available", exc_info=True)
-        hass.data[_CARD_REGISTERED_FLAG] = True
+        _LOGGER.warning("Chronos: card static path not available", exc_info=True)
+    hass.data[_CARD_REGISTERED_FLAG] = True
 
 
 def _resolve_area_name(hass: HomeAssistant, entity_id: str) -> str:
@@ -385,6 +341,41 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return unload_ok
 
 
+# Block extras that hold secrets: an alarm PIN, or the data of a service
+# call (tokens, codes). Only admins, who edit schedules, need them.
+_SECRET_EXTRAS = ("code", "service_data")
+
+
+def _redact_action(action):
+    if not isinstance(action, dict):
+        return action
+    out = dict(action)
+    extras = out.get("extras")
+    if isinstance(extras, dict):
+        out["extras"] = {k: v for k, v in extras.items() if k not in _SECRET_EXTRAS}
+    if isinstance(out.get("end_action"), dict):
+        out["end_action"] = _redact_action(out["end_action"])
+    return out
+
+
+def _schedule_for(connection, sched: dict | None) -> dict | None:
+    """The schedule as this user may see it: secrets stripped for non-admins."""
+    if sched is None or connection.user.is_admin:
+        return sched
+    return {**sched, "blocks": [
+        {**b, "action": _redact_action(b.get("action"))} if isinstance(b, dict) else b
+        for b in sched.get("blocks", [])
+    ]}
+
+
+def _settings_for(connection, settings: dict) -> dict:
+    """Settings without the OpenWeatherMap key for non-admins: the card then
+    keeps the OWM map layers off, as it does when no key is set."""
+    if connection.user.is_admin:
+        return settings
+    return {k: v for k, v in settings.items() if k != "owm_api_key"}
+
+
 def _register_websocket_commands(hass: HomeAssistant) -> None:
 
     # --- Devices ---
@@ -467,7 +458,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
     ) -> None:
         store: ChronosStore = hass.data[DOMAIN]["store"]
-        connection.send_result(msg["id"], store.schedules)
+        connection.send_result(msg["id"], [_schedule_for(connection, x) for x in store.schedules])
 
     @websocket_api.websocket_command({
         vol.Required("type"): "chronos/schedules/save",
@@ -533,7 +524,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             return
         notify_entities(hass, structural=False)
         store: ChronosStore = hass.data[DOMAIN]["store"]
-        connection.send_result(msg["id"], store.get_schedule(msg["schedule_id"]))
+        connection.send_result(msg["id"], _schedule_for(connection, store.get_schedule(msg["schedule_id"])))
 
     # --- Weather rules (v2, global store) ---
 
@@ -592,7 +583,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
     ) -> None:
         store: ChronosStore = hass.data[DOMAIN]["store"]
-        connection.send_result(msg["id"], store.settings)
+        connection.send_result(msg["id"], _settings_for(connection, store.settings))
 
     @websocket_api.websocket_command({
         vol.Required("type"): "chronos/settings/update",
@@ -646,7 +637,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             return
         notify_entities(hass, structural=False)
         store: ChronosStore = hass.data[DOMAIN]["store"]
-        connection.send_result(msg["id"], store.settings)
+        connection.send_result(msg["id"], _settings_for(connection, store.settings))
 
     # --- Preview / discovery ---
 

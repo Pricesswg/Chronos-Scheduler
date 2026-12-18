@@ -101,17 +101,9 @@ A typical first schedule: turn on the living room light from sunset to 23:00. Pi
 
     type: custom:chronos-card
 
-The frontend card is loaded automatically by the integration on every startup via two mechanisms:
+The frontend card is loaded automatically by the integration on every startup: it serves the bundle from its own folder at `/chronos_static/chronos-card.js` and calls `add_extra_js_url` on it, which makes the frontend load the JS and register the `<chronos-card>` custom element. This is enough to use `type: custom:chronos-card` in any dashboard, both storage and YAML mode. No Lovelace resource is needed, and Chronos writes nothing to your `<config>/www` folder.
 
-1. The bundle is copied to `<config>/www/chronos-card.js` so it's available at `/local/chronos-card.js`.
-2. The integration calls `add_extra_js_url` on `/chronos_static/chronos-card.js`, which makes the frontend load the JS and register the `<chronos-card>` custom element. This is enough to use `type: custom:chronos-card` in any dashboard, both storage and YAML mode.
-
-When you install via HACS, HACS also adds a Lovelace resource entry pointing to the bundle. The integration does **not** register that entry on its own (since v1.10.4), to avoid conflicting writes against the resource collection. If you installed manually outside HACS and want a visible Lovelace resource entry too, add it once from **Settings → Dashboards → Resources**:
-
-```yaml
-url: /local/chronos-card.js
-type: module
-```
+Upgrading from 1.52 or earlier: those versions also copied the bundle and the icon to `<config>/www/chronos-card.js` and `<config>/www/chronos-icon.png`. Chronos no longer touches them; you can delete both files, and any `/local/chronos-card.js` entry you added under **Settings → Dashboards → Resources**.
 
 ### Manual installation
 
@@ -435,7 +427,6 @@ You can support the development of this scheduler by giving a small donation her
 
 | Service                   | Description                                                              |
 |---------------------------|--------------------------------------------------------------------------|
-| `chronos.reload`          | Reload Chronos configuration from storage                                |
 | `chronos.fire_block`      | Fire the currently active block of a schedule, bypassing rules. A disabled schedule, or one not scheduled today, is refused with the reason |
 | `chronos.schedule_toggle` | Enable or disable a schedule from HA automations/scripts. Target by `schedule_id` or by `name` (case-insensitive, must be unique). The automation-friendly equivalent of the card's toggle, and of the per-schedule switch entity below |
 | `chronos.pause`           | Pause a schedule until a date and time, or until midnight when `until` is empty (Skip today). What Chronos switched on is switched off first |

@@ -76,7 +76,7 @@ class DispatchMixin:
 
         await self._dispatch_action(sched, block)
 
-    async def _check_resume(self, sched: dict, block, block_idx: int, previous_block) -> None:
+    async def _check_resume(self, sched: dict, block, block_idx: int, same_block: bool) -> None:
         """A block skipped by resumable rules runs as soon as none of the skip
         rules holds any more, while it is still the active block (issue #35:
         skip while a presence sensor is off, heat as soon as it turns on).
@@ -85,7 +85,7 @@ class DispatchMixin:
         waiting = self._skipped.get(sid)
         if waiting is None:
             return
-        if block is None or block_idx != waiting or block != previous_block:
+        if block is None or block_idx != waiting or not same_block:
             self._skipped.pop(sid, None)
             return
         if await self._skip_rules_matching(sched, block_idx):
@@ -278,9 +278,10 @@ class DispatchMixin:
                 ))
                 return
             try:
+                # The data stays out of the log: it can carry codes or tokens.
                 _LOGGER.info(
-                    "Chronos: CALL service %s.%s data=%s schedule=%s",
-                    svc_domain, svc_name, service_data, sched_name,
+                    "Chronos: CALL service %s.%s schedule=%s",
+                    svc_domain, svc_name, sched_name,
                 )
                 # Fire our event first so HA's logbook can attribute the
                 # subsequent state_changed back to "Chronos · <sched>".
@@ -597,9 +598,10 @@ class DispatchMixin:
             )
             value = action.get("value")
 
+            # Service and entity only: the data can hold an alarm PIN.
             _LOGGER.info(
-                "Chronos: CALL service %s.%s data=%s schedule=%s",
-                domain, service, service_data, sched_name,
+                "Chronos: CALL service %s.%s entity=%s schedule=%s",
+                domain, service, device["entity_id"], sched_name,
             )
             try:
                 child_ctx = fire_with_context(self._hass, EVENT_BLOCK_EXECUTED, {

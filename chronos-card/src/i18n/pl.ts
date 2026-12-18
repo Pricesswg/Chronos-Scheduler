@@ -483,7 +483,7 @@ export const PL_STRINGS: Record<string, string> = {
   "help.quickstart.s6.body": "Widok Tydzień układa wszystkie harmonogramy na 7 dni. Przydatny do wykrywania nakładań i luk w pokryciu.",
   "help.faq.title": "FAQ i rozwiązywanie problemów",
   "help.faq.q1": "Zainstalowałem kartę, ale nie pojawia się na moim panelu.",
-  "help.faq.a1": "Po instalacji uruchom ponownie Home Assistant. Jeśli nadal się nie pojawia, przeładuj przeglądarkę z pominięciem pamięci podręcznej (Ctrl+Shift+R). Z HACS zasób rejestruje się automatycznie; przy instalacji ręcznej dodaj go w Ustawienia → Panele → Zasoby: url /local/chronos-card.js, typ module.",
+  "help.faq.a1": "Po instalacji uruchom ponownie Home Assistant. Jeśli nadal się nie pojawia, przeładuj przeglądarkę z pominięciem pamięci podręcznej (Ctrl+Shift+R). Integracja sama ładuje kartę: nie trzeba dodawać żadnego zasobu do panelu.",
   "help.faq.q2": "Harmonogram nie wykonuje się o oczekiwanej godzinie.",
   "help.faq.a2": "Sprawdź po kolei: harmonogram jest włączony (przełącznik), dzisiejszy dzień jest zaznaczony w masce dni, blok obejmuje bieżącą godzinę, urządzenia harmonogramu są zaimportowane. Otwórz Stan na żywo, aby zobaczyć, który blok Chronos uznaje za aktywny i dlaczego.",
   "help.faq.q3": "Reguła nie działa, mimo że warunek jest spełniony.",
