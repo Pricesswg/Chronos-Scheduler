@@ -2383,7 +2383,6 @@ function e(e,t,i,a){var n,o=arguments.length,r=o<3?t:null===a?a=Object.getOwnPro
               @input=${e=>{const t=parseInt(e.target.value,10);isNaN(t)||(this._deltaMin=t)}}
               placeholder="${Pe("wr.delta.placeholder")}"/>
           </div>
-          ${this._renderFireMode()}
         </div>
       `;if("extend"===t||"shrink"===t)return U`
         <div class="col" style="gap:10px">
@@ -2393,7 +2392,6 @@ function e(e,t,i,a){var n,o=arguments.length,r=o<3?t:null===a?a=Object.getOwnPro
               @input=${e=>{const t=parseInt(e.target.value,10);isNaN(t)||(this._deltaMin=t)}}/>
           </div>
           ${this._renderDirection()}
-          ${this._renderFireMode()}
         </div>
       `;if("force_action"===t){const t=e.find(e=>e.id===this._actionId);return U`
         <div class="col" style="gap:10px">
@@ -2410,7 +2408,6 @@ function e(e,t,i,a){var n,o=arguments.length,r=o<3?t:null===a?a=Object.getOwnPro
       `}if("replace_value"===t){const{block:t}=this._firstTargetBlock();if(!t)return U`<p class="text-sm text-mute" style="margin:0">${Pe("wr.replace_value.pick_block")}</p>`;const i=e.find(e=>e.id===t.action?.id);return i?.value?U`
         <div class="col" style="gap:10px">
           ${this._renderValueField(i,this._actionValue,e=>{this._actionValue=e})}
-          ${this._renderFireMode()}
         </div>
       `:U`<p class="text-sm text-mute" style="margin:0">${Pe("wr.replace_value.no_value")}</p>`}if("scale_duration"===t)return U`
         <div class="col" style="gap:10px">
@@ -2525,6 +2522,7 @@ function e(e,t,i,a){var n,o=arguments.length,r=o<3?t:null===a?a=Object.getOwnPro
           <option value="once_per_daytime" ?selected=${"once_per_daytime"===this._fireMode}>${Pe("wr.fire_mode.once_per_daytime")}</option>
           <option value="once_per_nighttime" ?selected=${"once_per_nighttime"===this._fireMode}>${Pe("wr.fire_mode.once_per_nighttime")}</option>
         </select>
+        <span class="field__hint">${Pe("wr.fire_mode.hint")}</span>
       </div>
     `}_renderValueField(e,t,i){const a=e.value,n=t??a.default;return U`
       <div class="field">

@@ -578,7 +578,6 @@ export class ChronosWeatherRule extends LitElement {
               @input=${(e2: InputEvent) => { const x = parseInt((e2.target as HTMLInputElement).value, 10); if (!isNaN(x)) this._deltaMin = x; }}
               placeholder="${t("wr.delta.placeholder")}"/>
           </div>
-          ${this._renderFireMode()}
         </div>
       `;
     }
@@ -591,7 +590,6 @@ export class ChronosWeatherRule extends LitElement {
               @input=${(e2: InputEvent) => { const x = parseInt((e2.target as HTMLInputElement).value, 10); if (!isNaN(x)) this._deltaMin = x; }}/>
           </div>
           ${this._renderDirection()}
-          ${this._renderFireMode()}
         </div>
       `;
     }
@@ -622,7 +620,6 @@ export class ChronosWeatherRule extends LitElement {
       return html`
         <div class="col" style="gap:10px">
           ${this._renderValueField(def, this._actionValue, (v) => { this._actionValue = v; })}
-          ${this._renderFireMode()}
         </div>
       `;
     }
@@ -788,6 +785,7 @@ export class ChronosWeatherRule extends LitElement {
           <option value="once_per_daytime" ?selected=${this._fireMode === "once_per_daytime"}>${t("wr.fire_mode.once_per_daytime")}</option>
           <option value="once_per_nighttime" ?selected=${this._fireMode === "once_per_nighttime"}>${t("wr.fire_mode.once_per_nighttime")}</option>
         </select>
+        <span class="field__hint">${t("wr.fire_mode.hint")}</span>
       </div>
     `;
   }
