@@ -610,7 +610,7 @@ class DispatchMixin:
                     "action_id": action_id,
                     "value": value,
                 }, sched)
-                await self._call_device_service(domain, service, service_data, child_ctx)
+                await self._call_device_service(domain, service, service_data, child_ctx, sched)
                 executed_count += 1
                 executed_entities.append(device["entity_id"])
                 self._store.append_history(make_history_entry(
@@ -693,27 +693,50 @@ class DispatchMixin:
                 self._sequence_tasks[seq_key] = task
 
 
-    async def _call_device_service(self, domain: str, service: str, service_data: dict, context) -> None:
-        """One device's service call. climate.set_temperature carries only
-        temperature and hvac_mode: the fan and swing settings of the same block
-        go out after it, each in its own call (issue #40). Those calls wait for
-        the previous one, so a cloud or IR integration applies them in order
-        instead of racing; without them the call is unchanged, fire and forget."""
-        followups = []
+    async def _call_device_service(self, domain: str, service: str, service_data: dict, context, sched: dict | None = None) -> None:
+        """One device's service call. A climate.set_temperature block that
+        carries an HVAC mode sends it first, on its own: Home Assistant only
+        hands hvac_mode inside set_temperature to the integration, and about
+        half ignore it (Tado switches an air conditioner that is off to cool).
+        The fan and swing settings follow, each in its own call (issue #40).
+        Every step waits for the previous one, so a cloud or IR integration
+        applies them in order instead of racing, and each lands in History
+        so a refused one shows which it was. Without them the call is
+        unchanged, fire and forget."""
+        before: list = []
+        after: list = []
         if domain == "climate" and service == "set_temperature":
+            ent = service_data["entity_id"]
+            if service_data.get("hvac_mode"):
+                # Also left in set_temperature: integrations that read it there
+                # keep the setpoint on the right mode (issue #34).
+                before.append(("set_hvac_mode", "hvac_mode", {"entity_id": ent, "hvac_mode": service_data["hvac_mode"]}))
             for key, svc in CLIMATE_FOLLOWUPS:
                 if key in service_data:
-                    followups.append((svc, {"entity_id": service_data["entity_id"], key: service_data.pop(key)}))
-        if not followups:
+                    after.append((svc, key, {"entity_id": ent, key: service_data.pop(key)}))
+        if not before and not after:
             await self._hass.services.async_call(domain, service, service_data, blocking=False, context=context)
             return
-        for svc_domain, svc_name, data in [(domain, service, service_data)] + [("climate", s, d) for s, d in followups]:
-            # shortcut: 20 s per call, so a stuck integration cannot hold the
-            # tick; raise it if some cloud climate integration needs longer.
-            await asyncio.wait_for(
-                self._hass.services.async_call(svc_domain, svc_name, data, blocking=True, context=context),
-                timeout=20,
-            )
+        steps = before + [(service, None, service_data)] + after
+        for svc_name, key, data in steps:
+            svc_domain = domain if key is None else "climate"
+            if key is not None:
+                _LOGGER.info("Chronos: CALL service climate.%s entity=%s", svc_name, data["entity_id"])
+            try:
+                # shortcut: 20 s per call, so a stuck integration cannot hold the
+                # tick; raise it if some cloud climate integration needs longer.
+                await asyncio.wait_for(
+                    self._hass.services.async_call(svc_domain, svc_name, data, blocking=True, context=context),
+                    timeout=20,
+                )
+            except Exception as ex:
+                # Names the refused step: the block's History entry shows it.
+                raise RuntimeError(f"{svc_domain}.{svc_name}: {type(ex).__name__}: {ex}") from ex
+            if key is not None and sched is not None:
+                self._store.append_history(make_history_entry(
+                    sched, kind="block", action_id=svc_name,
+                    entity_id=data["entity_id"], value=data[key],
+                ))
 
     def _build_service_data(
         self, device_type: str, action_id: str, action: dict, entity_id: str

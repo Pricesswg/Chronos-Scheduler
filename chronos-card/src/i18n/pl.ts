@@ -596,6 +596,8 @@ export const PL_STRINGS: Record<string, string> = {
   "action.thermostat.set_fan_mode.value": "Tryb",
   "action.thermostat.set_hvac_mode": "Tryb HVAC",
   "action.thermostat.set_hvac_mode.value": "Tryb",
+  "action.thermostat.set_swing_mode": "Wychylenie",
+  "action.thermostat.set_swing_horizontal_mode": "Wychylenie poziome",
   "action.thermostat.turn_on": "Włącz",
   "action.thermostat.turn_off": "Wyłącz",
   "action.thermostat.auto_off": "Automatyczne wyłączenie",
@@ -912,6 +914,6 @@ export const PL_STRINGS: Record<string, string> = {
   "wr.skip.resume.label": "Wykonaj blok, jeśli warunek ustanie, gdy jest aktywny",
   "wr.skip.resume.hint": "Bez tej opcji pominięty blok pozostaje pominięty do końca. Z nią, gdy tylko warunek przestaje obowiązywać, a blok wciąż trwa, Chronos wykonuje go od razu, jeden raz. Przykład: pomijaj ogrzewanie, gdy czujnik obecności jest wyłączony, i grzej, gdy tylko ktoś wróci. Jeśli kilka reguł pomija ten sam blok, każda musi na to pozwalać, a blok rusza, gdy żadna już nie obowiązuje.",
   "action.extra.fan_mode": "Wentylator",
-  "action.extra.swing_mode": "Wychylenie pionowe",
+  "action.extra.swing_mode": "Wychylenie",
   "action.extra.swing_horizontal_mode": "Wychylenie poziome",
 };

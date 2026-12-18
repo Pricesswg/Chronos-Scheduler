@@ -144,11 +144,11 @@ The third one is the safety net for the coffee machine switched on at three in t
 
 ### HVAC mode, fan and swing in one block
 
-On a thermostat, the **Set temperature** action has advanced parameters that let one block set an air conditioner the way its own app does: **HVAC mode**, **Fan mode**, **Vertical swing** and **Horizontal swing**. All are optional; leave them empty to send the temperature alone, as before.
+On a thermostat, the **Set temperature** action has advanced parameters that let one block set an air conditioner the way its own app does: **HVAC mode**, **Fan mode**, **Swing** and **Horizontal swing**. All are optional; leave them empty to send the temperature alone, as before.
 
-The HVAC mode travels in the same `climate.set_temperature` call as the temperature, so thermostats that keep a separate setpoint per mode store it on the right one. The fan and swing settings follow in their own calls (`set_fan_mode`, `set_swing_mode`, `set_swing_horizontal_mode`), in that order, each waiting for the previous one: integrations that drive the unit through a cloud service or infrared apply them one after the other instead of letting them overwrite each other. A setting the device refuses shows as an error in History.
+The HVAC mode goes out first, in its own `climate.set_hvac_mode` call: many integrations ignore a mode sent along with the temperature, and Tado, for one, turns an air conditioner that is off on in cool. It also travels in the `climate.set_temperature` call that follows, so thermostats that keep a separate setpoint per mode store it on the right one. The fan and swing settings come next in their own calls (`set_fan_mode`, `set_swing_mode`, `set_swing_horizontal_mode`). Every call waits for the previous one: integrations that drive the unit through a cloud service or infrared apply them one after the other instead of letting them overwrite each other. History lists each setting sent, and a setting the device refuses shows as an error that names it.
 
-The fan and swing lists show the values your entity reports, since every brand names them differently, and a setting appears only if one of the schedule's devices supports it. To have the unit switch off when the block ends, turn on the block's end action, or make it the default for new blocks under `Settings > Time blocks`.
+The fan and swing lists show the values your entity reports, since every brand names them differently, and a setting appears only if one of the schedule's devices supports it. Many units, Tado's among them, list vertical, horizontal and both under **Swing**; **Horizontal swing** appears only for those that report it as a separate setting. To have the unit switch off when the block ends, turn on the block's end action, or make it the default for new blocks under `Settings > Time blocks`.
 
 ### Single-date schedules
 

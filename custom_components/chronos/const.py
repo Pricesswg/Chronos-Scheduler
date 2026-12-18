@@ -73,7 +73,7 @@ ACTIONS_BY_TYPE = {
                 # does. Options come from the entity, since every brand names
                 # its fan speeds and swing positions differently.
                 {"key": "fan_mode", "type": "enum", "label": "Fan mode", "options_attr": "fan_modes"},
-                {"key": "swing_mode", "type": "enum", "label": "Vertical swing", "options_attr": "swing_modes"},
+                {"key": "swing_mode", "type": "enum", "label": "Swing", "options_attr": "swing_modes"},
                 {
                     "key": "swing_horizontal_mode", "type": "enum", "label": "Horizontal swing",
                     "options_attr": "swing_horizontal_modes",
