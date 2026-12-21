@@ -1,2 +1,2 @@
 // Updated automatically by scripts/release.sh
-export const CARD_VERSION = "1.53.0";
+export const CARD_VERSION = "1.53.1";
